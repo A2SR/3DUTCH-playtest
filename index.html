@@ -1,150 +1,263 @@
-<!DOCTYPE html>
-<html lang="en-us">
-  <head>
-    <meta charset="utf-8">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity Web Player | 3DUTCH</title>
-    <link rel="shortcut icon" href="TemplateData/favicon.ico">
-    <link rel="stylesheet" href="TemplateData/style.css">
-  </head>
-  <body>
-    <div id="unity-container" class="unity-desktop">
-      <div id="unity-fullscreen-container">
-        <canvas id="unity-canvas" width="960" height="600" tabindex="-1"></canvas>
-        <div id="unity-loading-container">
-          <div id="unity-loading-bar">
-            <div id="unity-logo"></div>
-            <div id="unity-progress-bar-empty">
-              <div id="unity-progress-bar-full"></div>
-            </div>
-          </div>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1726">
+  <meta name="description" content="Build the course together, set traps, and race your friends to the finish. Play 3DUTCH in your browser with two to four players.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="3DUTCH · Race with friends">
+  <meta property="og:description" content="Build your route and race with friends. For 2–4 players on phones and computers.">
+  <meta property="og:image" content="https://a2sr.github.io/3DUTCH-playtest/invite.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Two 3DUTCH racers on floating start platforms">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>3DUTCH · Play with friends</title>
+  <link rel="manifest" href="play.webmanifest">
+  <link rel="apple-touch-icon" href="racer-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="3DUTCH">
+  <link rel="icon" type="image/svg+xml" href="racer.svg">
+  <style>
+    * {box-sizing:border-box}
+    html,body {margin:0;width:100%;height:100%;overflow:hidden}
+    body {background:#09131f;color:#f3f7fa;font:500 15px system-ui,-apple-system,sans-serif}
+    #unity-container {height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto}
+    #unity-fullscreen-container {position:relative;overflow:hidden;background:#101e30}
+    #unity-canvas {position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+    #unity-loading-container,#error {
+      position:absolute;inset:0;display:grid;place-items:center;text-align:center;
+      background:radial-gradient(ellipse at 54% 105%,#24465e 0%,#13273c 42%,#0a1626 82%);
+    }
+    .panel {width:min(338px,83vw);display:grid;justify-items:center;gap:12px;padding:15px 0}
+    .mark {font-size:clamp(45px,13dvh,80px);font-weight:950;font-style:italic;letter-spacing:-.072em;line-height:1;margin:0 0 12px}
+    .mark span {color:#d7f969}
+    .racer {width:clamp(54px,15dvh,96px);transform:rotate(-9deg)}
+    @media(prefers-reduced-motion:no-preference) {
+      .racer {animation:lift 2.3s ease-in-out infinite}
+      @keyframes lift {50% {transform:translateY(-7px) rotate(5deg)}}
+    }
+    #track {background:#eff9ff29;height:7px;width:100%;border-radius:6px;overflow:hidden}
+    #fill {background:#d7f969;width:0;height:100%;border-radius:6px;transition:width .08s linear}
+    #status {display:flex;justify-content:space-between;width:100%;gap:14px;font-size:14px;color:#d3e4ef}
+    #percent {font-variant-numeric:tabular-nums;color:#d7f969}
+    #hint {font-size:14px;color:#b7cfde;margin:10px 0 0;line-height:1.45}
+    [hidden],.mobile footer {display:none!important}
+    footer {height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:13px;color:#acc4d7}
+    footer strong {font-size:16px;color:#fff;letter-spacing:-.6px;font-style:italic;margin-right:10px}
+    button {cursor:pointer;font:inherit;border:0;border-radius:8px;background:#d7f969;color:#0a1826;padding:11px 18px;font-weight:700}
+    footer button {background:none;color:#e9f5ff;display:flex;align-items:center;gap:7px;padding:6px}
+    button:focus-visible {outline:2px solid #55e6ff}
+    h2,p {margin:0}
+    #error p {line-height:1.5;color:#c7d8e5}
+    /* The on-screen keyboard may only resize the visual viewport. Keep the
+       room field and its submit button above it without resizing Unity. */
+    .mobile #three-dutch-controls {max-height:var(--keyboard-space,100%)}
+    .mobile {overscroll-behavior:none}
+    .buttons {display:flex;gap:16px}
+    dialog {background:#0f2032;color:#eff7ff;width:min(94vw,620px);max-height:92dvh;border:1px solid #476076;box-shadow:0 18px 80px #060c18a3;border-radius:24px;padding:24px}
+    dialog::backdrop {background:#07131fc4;backdrop-filter:blur(4px)}
+    dialog header {display:flex;align-items:center;justify-content:space-between}
+    dialog h2 {font-size:26px;letter-spacing:-.04em}
+    dialog p {font-size:15px;line-height:1.5;color:#c5d6e6;margin-top:12px}
+    dialog nav {display:flex;gap:6px;margin:18px 0 12px;flex-wrap:wrap}
+    dialog nav button {background:#20374d;color:#f3f9ff;font-size:14px;padding:9px 14px}
+    dialog nav button[aria-pressed=true] {background:#d7f969;color:#0b1b29}
+    #keys {display:grid;grid-template-columns:auto 1fr;gap:0 16px;margin:0;align-items:center}
+    #keys dt,#keys dd {padding:8px 0;margin:0;border-top:1px solid #d6ebff1c}
+    #keys dt {color:#b8ccdb}
+    #keys dd {font-weight:700;text-align:right}
+    #online-note {font-size:13px;color:#b8ccdb}
+    @media(max-width:560px) {
+      .buttons {gap:5px}
+      footer {padding:0 6px}
+      footer span {display:none}
+      dialog {padding:16px}
+      #keys {font-size:13px;gap:0 7px}
+    }
+    @media(max-height:325px) {.racer,#hint {display:none}}
+  </style>
+</head>
+<body>
+  <div id="unity-container">
+    <div id="unity-fullscreen-container">
+      <canvas id="unity-canvas" width="960" height="600" tabindex="0" aria-label="3DUTCH game"></canvas>
+      <div id="unity-loading-container">
+        <div class="panel">
+          <img class="racer" src="racer.svg" alt="">
+          <h1 class="mark"><span>3</span>DUTCH</h1>
+          <div id="track" role="progressbar" aria-label="Loading game" aria-valuenow="0"><div id="fill"></div></div>
+          <div id="status"><span id="step">Loading game</span><span id="percent">0%</span></div>
+          <p id="hint"></p>
         </div>
       </div>
-      <div id="unity-warning"> </div>
-      <div id="unity-footer">
-        <div id="unity-logo-title-footer"></div>
-        <div id="unity-fullscreen-button"></div>
-        <div id="unity-build-title">3DUTCH</div>
+      <div id="error" hidden role="alert">
+        <div class="panel"><h2>Couldn’t start the game</h2><p id="reason"></p><button id="retry">Try again</button></div>
       </div>
     </div>
-    <script>
-      let canvas = document.querySelector("#unity-canvas");
-      let fullscreenContainer = document.querySelector("#unity-fullscreen-container");
-
-      // Shows a temporary message banner/ribbon for a few seconds, or
-      // a permanent error message on top of the canvas if type=='error'.
-      // If type=='warning', a yellow highlight color is used.
-      // Modify or remove this function to customize the visually presented
-      // way that non-critical warnings and error messages are presented to the
-      // user.
-      function unityShowBanner(msg, type) {
-        var warningBanner = document.querySelector("#unity-warning");
-        function updateBannerVisibility() {
-          warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
-        }
-        var div = document.createElement('div');
-        div.innerHTML = msg;
-        warningBanner.appendChild(div);
-        if (type == 'error') div.style = 'background: red; padding: 10px;';
-        else {
-          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
-          setTimeout(function() {
-            warningBanner.removeChild(div);
-            updateBannerVisibility();
-          }, 5000);
-        }
-        updateBannerVisibility();
+    <footer>
+      <div><strong>3DUTCH</strong> <span>Playtest · 2dec429</span></div>
+      <div class="buttons">
+      <button id="guide-button" aria-haspopup="dialog">How to play</button>
+      <button id="fullscreen" hidden><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 7V2h5m4 0h5v5m0 4v5h-5m-4 0H2v-5"/></svg>Fullscreen</button>
+      </div>
+    </footer>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <header><h2 id="guide-title">How to play</h2><button id="close-guide">Done</button></header>
+      <p>Build a route, set a trap, then race to the finish. Your pieces stay on the course for the next round.</p>
+      <nav aria-label="Choose controls">
+        <button aria-pressed="true">Keyboard</button><button aria-pressed="false">Player 2</button>
+        <button aria-pressed="false">Gamepad</button><button aria-pressed="false">Phone</button>
+      </nav>
+      <dl id="keys"></dl>
+      <p id="tip"></p>
+      <p id="online-note">Online matches keep running while this guide is open.</p>
+    </dialog>
+  </div>
+  <script>
+    const byId = id => document.getElementById(id);
+    const canvas = byId('unity-canvas');
+    const mobile = navigator.maxTouchPoints > 0 &&
+      (matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent));
+    document.body.classList.toggle('mobile',mobile);
+    if (mobile && window.visualViewport) {
+      const viewport = window.visualViewport;
+      function keyboardSpace() {
+        const controls = byId('three-dutch-controls');
+        const typing = controls && controls.contentDocument?.activeElement?.id === 'room-code';
+        if (typing && innerHeight - viewport.height > 80 && viewport.scale === 1) {
+          document.body.style.setProperty('--keyboard-space',Math.ceil(viewport.height)+'px');
+        } else document.body.style.removeProperty('--keyboard-space');
       }
-
-      var buildUrl = "Build/9afe4dc";
-      var loaderUrl = buildUrl + "/3DUTCH.loader.js";
-      var config = {
-        arguments: [],
-        dataUrl: buildUrl + "/3DUTCH.data",
-        frameworkUrl: buildUrl + "/3DUTCH.framework.js",
-        codeUrl: buildUrl + "/3DUTCH.wasm",
-        streamingAssetsUrl: "StreamingAssets",
-
-        // If you have a custom web site structure, or want to place multiple Unity build instances on the same page,
-        // you can pass fullscreenElementID: "my-unity-fullscreen-container-id", in this configuration field to
-        // explicitly point to the element tree root that is displayed in fullscreen mode.
-        fullscreenElementID: "unity-fullscreen-container",
-
-        companyName: "3DUTCH",
-        productName: "3DUTCH",
-        productVersion: "0.0.82",
-        showBanner: unityShowBanner,
-        // errorHandler: function(err, url, line) {
-        //    alert("error " + err + " occurred at line " + line);
-        //    // Return 'true' if you handled this error and don't want Unity
-        //    // to process it further, 'false' otherwise.
-        //    return true;
-        // },
-      };
-
-      // By default, Unity keeps WebGL canvas render target size matched with
-      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
-      // Set this to false if you want to decouple this synchronization from
-      // happening inside the engine, and you would instead like to size up
-      // the canvas DOM size and WebGL render target sizes yourself.
-      // config.matchWebGLToCanvasSize = false;
-
-      // If you would like all file writes inside Unity Application.persistentDataPath
-      // directory to automatically persist so that the contents are remembered when
-      // the user revisits the site the next time, uncomment the following line:
-      // config.autoSyncPersistentDataPath = true;
-      // This autosyncing is currently not the default behavior to avoid regressing
-      // existing user projects that might rely on the earlier manual
-      // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
-      // expected to change.
-
-      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-        // Mobile device style: fill the whole browser client area with the game canvas:
-
-        var meta = document.createElement('meta');
-        meta.name = 'viewport';
-        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
-        document.getElementsByTagName('head')[0].appendChild(meta);
-        document.querySelector("#unity-container").className = "unity-mobile";
-        canvas.className = "unity-mobile";
-
-        // To lower canvas resolution on mobile devices to gain some
-        // performance, uncomment the following line:
-        // config.devicePixelRatio = 1;
-
-
-      } else {
-        // Desktop style: Render the game canvas container in a window that can be maximized to fullscreen:
-        fullscreenContainer.style.width = "960px";
-        fullscreenContainer.style.height = "600px";
+      viewport.addEventListener('resize',keyboardSpace);
+      window.addEventListener('orientationchange',keyboardSpace);
+    }
+    byId('hint').textContent = location.hash.startsWith('#room=') ? 'Your room code will be filled in for you.' :
+      mobile ? 'Turn your phone sideways to build and race.' : 'A friend can join from a phone using your room invite.';
+    const guide = byId('guide');
+    const layouts = [...guide.querySelectorAll('nav button')];
+    const bindings = [
+      ['Move or run','W A S D','Arrow keys','Left stick','Arrows or drag the stick'],
+      ['Choose a piece','Tab','/','West · X / □','Pieces'],
+      ['Raise or lower','E / Q','Page Up / Down','D-pad up / down','+ / −'],
+      ['Place or jump','Space','Right Shift','South · A / ×','Place or Jump'],
+      ['Undo placement','Z','Backslash','Left stick click','Undo'],
+      ['Finish building','Enter','Period','East · B / ○','End turn'],
+      ['Dive in midair','Left Ctrl','Right Ctrl','West · X / □','Dive'],
+      ['Grab a ledge','Hold Left Shift','Hold /','Hold right trigger','Automatic']
+    ];
+    function controls(index) {
+      layouts.forEach((button,i) => button.setAttribute('aria-pressed',String(index===i)));
+      byId('keys').replaceChildren(...bindings.flatMap(row => {
+        const term = document.createElement('dt'), key = document.createElement('dd');
+        term.textContent = row[0];
+        key.textContent = row[index+1];
+        return [term,key];
+      }));
+      byId('tip').textContent = [
+        'Choose Play with friends to create a private room. Copy the invite and send it to the other players.',
+        'Use this layout when sharing one keyboard in Couch play. Each online player uses the first keyboard layout.',
+        'Use the right stick to look around. Hold the left trigger while building to fly the camera.',
+        'Open the invite on your phone and tap Join room. Turn sideways, then slide from Jump to Dive for extra distance.'
+      ][index];
+    }
+    layouts.forEach((button,i) => button.onclick=()=>controls(i));
+    controls(0);
+    byId('guide-button').onclick = () => guide.showModal();
+    byId('close-guide').onclick = () => guide.close();
+    guide.onclose = () => canvas.focus();
+    // Leave keyboard navigation inside the guide, including Escape to close it.
+    window.addEventListener('keydown',event => { if(guide.open) event.stopImmediatePropagation(); },true);
+    const buildUrl = 'Build/2dec429';
+    const prefix = buildUrl + '/3DUTCH';
+    function fail(message) {
+      byId('reason').textContent = message;
+      byId('error').hidden = false;
+      byId('unity-loading-container').style.display = 'none';
+    }
+    byId('retry').onclick = () => {
+      const here = new URL(location.href);
+      if (here.searchParams.get('download') === 'raw') return location.reload();
+      here.searchParams.set('download','raw');
+      location.replace(here.href);
+    };
+    function progress(value) {
+      const amount = Math.min(99,Math.round(value*100));
+      byId('track').setAttribute('aria-valuenow',amount);
+      byId('fill').style.width = amount + '%';
+      byId('percent').textContent = amount + '%';
+      byId('step').textContent = amount < 90 ? 'Loading game' : 'Preparing the course';
+    }
+    const config = {
+      dataUrl:prefix+'.data',frameworkUrl:prefix+'.framework.js',codeUrl:prefix+'.wasm',
+      streamingAssetsUrl:buildUrl+'/StreamingAssets',fullscreenElementID:'unity-fullscreen-container',
+      companyName:'3DUTCH',productName:'3DUTCH',productVersion:'0.0.89',
+      devicePixelRatio:Math.min(devicePixelRatio,mobile ? 1.5 : 2,Math.sqrt((mobile ? 1400000 : 3700000)/(innerWidth*innerHeight))),
+      showBanner:(message,type) => {
+        if (type === 'error') fail('Reload the page in a browser with WebGL 2 enabled. If memory is low, close other tabs first.');
+        else console.warn(message);
       }
-
-
-      var script = document.createElement("script");
-      script.src = loaderUrl;
-      script.onload = () => {
-        const loadingContainer = document.querySelector("#unity-loading-container");
-        const progressBarFull = document.querySelector("#unity-progress-bar-full");
-
-        createUnityInstance(canvas, config, (progress) => {
-          if (progress < 1) {
-            loadingContainer.style.display = "block";
-            progressBarFull.style.width = 100 * progress + "%";
-          } else {
-            loadingContainer.style.display = "none";
+    };
+    // Pages serves binary files without Content-Encoding. Stream the two large
+    // transfers through the browser's native gzip decoder, with the original
+    // Unity files as fallback. Keep no session or invite data in these URLs.
+    const packed = {".data":{"size":5492031,"expanded":14771387},".wasm":{"size":14226323,"expanded":49214016}};
+    const resources = [];
+    let assetProgress = 0;
+    async function getGameFiles() {
+      if (!window.DecompressionStream || !window.TransformStream ||
+          new URLSearchParams(location.search).get('download') === 'raw') return;
+      const total = packed['.data'].size + packed['.wasm'].size;
+      let received = 0;
+      const controller = new AbortController();
+      async function expand(key,ext,type) {
+        const response = await fetch(config[key]+'.pack',{signal:controller.signal});
+        if (!response.ok || !response.body) throw new Error('Download unavailable');
+        const stream = response.body.pipeThrough(new TransformStream({
+          transform(chunk,controller) {
+            received += chunk.byteLength;
+            progress(Math.min(.82,.82*received/total));
+            controller.enqueue(chunk);
           }
-        }).then((unityInstance) => {
-                document.querySelector("#unity-fullscreen-button").onclick = () => {
-                  unityInstance.SetFullscreen(1);
-                };
-
-              }).catch((message) => {
-                alert(message);
-              });
-            };
-
-      document.body.appendChild(script);
-
-    </script>
-  </body>
+        })).pipeThrough(new DecompressionStream('gzip'));
+        const blob = await new Response(stream,{headers:{'Content-Type':type}}).blob();
+        if (blob.size !== packed[ext].expanded) throw new Error('Incomplete download');
+        return blob;
+      }
+      try {
+        const [data,wasm] = await Promise.all([
+          expand('dataUrl','.data','application/octet-stream'),
+          expand('codeUrl','.wasm','application/wasm')
+        ]);
+        config.dataUrl = URL.createObjectURL(data);
+        config.codeUrl = URL.createObjectURL(wasm);
+        resources.push(config.dataUrl,config.codeUrl);
+        assetProgress = .82;
+      } catch {
+        controller.abort();
+        byId('step').textContent = 'Retrying the download';
+      }
+    }
+    const script = document.createElement('script');
+    script.src = prefix+'.loader.js';
+    script.onerror = () => fail('The download was interrupted. Check your connection and try again.');
+    script.onload = async () => {
+      try {
+        await getGameFiles();
+        const game = await createUnityInstance(canvas,config,value => progress(assetProgress + (1-assetProgress)*value));
+        byId('unity-loading-container').style.display = 'none';
+        byId('fullscreen').hidden = false;
+        byId('fullscreen').onclick = () => game.SetFullscreen(1);
+        canvas.focus();
+      } catch (error) {
+        console.error(error);
+        fail('Check your connection and use a browser with WebGL 2 enabled. If memory is low, close other tabs first.');
+      } finally {
+        resources.forEach(url=>URL.revokeObjectURL(url));
+      }
+    };
+    document.body.appendChild(script);
+  </script>
+</body>
 </html>
