@@ -1,0 +1,460 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const embedded = window !== parent && new URLSearchParams(location.search).get('player') === '1';
+  const room = location.hash.slice(1);
+  const storageKey = '3dutch.phone.' + room;
+  let session, control, video, state, sequence = 0, stopped = false, joining = false, reconnectTimer;
+  let held = 0, move = {x:0,y:0}, look = {x:0,y:0}, height = 0, camera = false, stickPointer = null, viewPointer = null;
+  let lastPoint, lastVideo = 0, selectedGroup = '', choiceKey = '', categoryKey = '', wakeLock;
+  const buttonPointers = new Map();
+  const settings = {mirror:false, large:false, fixed:false, buzz:true};
+  const preferenceKey = '3dutch.touch.v1';
+  let directionPointer = null, heightPointer = null, origin, lastMode = '';
+  const modalOpen = () => !$('preferences').hidden || !$('pass-dialog').hidden || !$('route-controls').hidden;
+  const playing = () => state?.turn && !state.paused && !state.signal && !away() && !modalOpen();
+  const building = () => state?.phase === 'placement' && !state.picker && !state.finishedBuilding;
+  const vibrate = () => { if (settings.buzz && navigator.vibrate) navigator.vibrate(9); };
+  const actions = {Confirm:1, PickPiece:2, Pass:4, Dive:8, Rotate:16, Undo:32, SnapHeight:64, Back:128};
+  const portrait = () => innerHeight > innerWidth;
+  const away = () => document.hidden || portrait();
+  function send(extra = {}) {
+    if (embedded) {
+      window.threeDutchPlayer?.input({held, x:move.x, y:move.y, lookX:look.x, lookY:look.y, height, camera, away:away(), ...extra});
+      look = {x:0,y:0};
+      return;
+    }
+    if (!control || control.readyState !== WebSocket.OPEN) return;
+    if (control.bufferedAmount > 4096) { control.close(); neutral(false); return; }
+    const message = {sequence:++sequence, revision:state?.revision ?? 0, held, x:move.x,y:move.y,
+      lookX:look.x,lookY:look.y,height,camera,away:away(), ...extra};
+    control.send(JSON.stringify(message));
+    look = {x:0,y:0};
+  }
+  function neutral(transmit = true) {
+    held = 0; move = {x:0,y:0}; look = {x:0,y:0}; height = 0; camera = false;
+    stickPointer = viewPointer = directionPointer = heightPointer = null;
+    buttonPointers.clear();
+    resetStick();
+    $('primary').classList.remove('pressed'); $('secondary').classList.remove('pressed');
+    if (transmit) send();
+  }
+  async function fullscreen() {
+    const target = embedded ? window.frameElement.parentElement : document.documentElement;
+    try { await target.requestFullscreen?.(); await screen.orientation?.lock?.('landscape'); } catch (_) { }
+    try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (_) { }
+  }
+  async function join() {
+    if (joining) return;
+    if (!/^[a-f0-9]{32}$/.test(room)) { $('join-error').textContent = 'Scan the QR code on the game screen.'; return; }
+    stopped = false; joining = true; $('join-button').disabled = true; $('join-error').textContent = 'Connecting…';
+    try {
+      if (!session) { try { session = JSON.parse(localStorage.getItem(storageKey)); } catch (_) {} }
+      const response = await fetch('/join', {method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({room,resume:session?.id ?? '',key:session?.key ?? ''})});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not join. Try again.');
+      session = result;
+      try { localStorage.setItem(storageKey, JSON.stringify(session)); } catch (_) {}
+      $('join').hidden = true; $('controller').hidden = false; document.body.dataset.connected = 'true';
+      connectControl();
+    } catch (error) { $('join-error').textContent = error.message; }
+    finally { joining = false; $('join-button').disabled = false; }
+  }
+  function socketPath(path) {
+    const url = new URL(path, location.href); url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    url.hash = ''; url.search = new URLSearchParams({id:session.id,key:session.key}); return url;
+  }
+  function connectControl() {
+    if (stopped) return;
+    const socket = new WebSocket(socketPath('/control')); control = socket;
+    socket.onopen = () => { if (control !== socket) return; neutral(); $('connection').textContent = ''; connectVideo(); };
+    socket.onmessage = event => { if (control !== socket) return; try { render(JSON.parse(event.data)); } catch (_) {} };
+    socket.onclose = () => {
+      if (control !== socket) return;
+      neutral(false); $('connection').textContent = 'Reconnecting…';
+      if (!stopped) reconnectTimer = setTimeout(connectControl, 600);
+    };
+    socket.onerror = () => socket.close();
+  }
+  function connectVideo() {
+    if (embedded || stopped || away() || !control || control.readyState !== WebSocket.OPEN || (video && video.readyState < 2)) return;
+    const socket = new WebSocket(socketPath('/view')); video = socket; socket.binaryType = 'arraybuffer';
+    socket.onmessage = async event => {
+      const data = event.data;
+      if (!(data instanceof ArrayBuffer) || data.byteLength < 12) return;
+      const frame = new DataView(data).getInt32(0, true);
+      try {
+        const blob = new Blob([data.slice(8)], {type:'image/jpeg'});
+        let image, objectUrl;
+        if (typeof createImageBitmap === 'function') image = await createImageBitmap(blob);
+        else {
+          objectUrl = URL.createObjectURL(blob); image = new Image();
+          await new Promise((resolve,reject) => { image.onload = resolve; image.onerror = reject; image.src = objectUrl; });
+        }
+        const canvas = $('view');
+        if (canvas.width !== image.width || canvas.height !== image.height) { canvas.width = image.width; canvas.height = image.height; }
+        canvas.getContext('2d', {alpha:false}).drawImage(image,0,0);
+        image.close?.(); if (objectUrl) URL.revokeObjectURL(objectUrl);
+        lastVideo = performance.now();
+        // Acknowledge only after decoding/drawing. The host keeps just the latest unsent frame.
+      } catch (_) { $('video-status').textContent = 'Video is catching up…'; }
+      if (socket.readyState === WebSocket.OPEN) socket.send(String(frame));
+    };
+    socket.onclose = () => { if (video === socket) video = null; if (!stopped && !away()) setTimeout(connectVideo,500); };
+    socket.onerror = () => socket.close();
+  }
+  function showAction(id, label, icon, visible) {
+    const button = $(id);
+    button.hidden = !visible;
+    button.disabled = !visible;
+    button.querySelector('span').textContent = label;
+    if (icon) button.querySelector('use').setAttribute('href', '#' + icon);
+    button.classList.toggle('pressed', Boolean(held & (id === 'primary' ? 1 : 2)));
+  }
+
+  let lastScores = '';
+  function renderFeedback(race, tools, seconds) {
+    const visible = !state.paused && !modalOpen();
+    document.body.classList.toggle('blocked', tools && !camera && state.blocked);
+    $('clock').classList.toggle('urgent', seconds <= 10 && (race || state.shared && tools));
+    $('distance').hidden = !visible || !race || !state.turn;
+    if (!$('distance').hidden) {
+      const percent = Math.round(100 * state.progress);
+      $('distance').setAttribute('aria-valuenow',percent);
+      $('distance-fill').style.width = percent + '%';
+      $('checkpoint').style.left = (100 * state.checkpoint) + '%';
+      $('checkpoint').hidden = !!state.practice;
+      $('checkpoint').classList.toggle('saved',state.checkpointSaved);
+    }
+
+    const results = visible && state.phase === 'results' && !state.highlight;
+    $('scores').hidden = !results;
+    $('recap').hidden = !results || !state.recap;
+    if (!results) return;
+    $('recap').textContent = state.recap || '';
+    const key = state.player + '/' + state.scores.join(',');
+    if (key === lastScores) return;
+    lastScores = key;
+    const standings = state.scores.map((points,i)=>({points,player:i+1})).sort((a,b)=>b.points-a.points);
+    $('scores').replaceChildren(...standings.map(({points,player})=>{
+      const tile = document.createElement('div');
+      tile.classList.toggle('mine',player === state.player);
+      const label = document.createElement('span');
+      label.textContent = player === state.player ? 'You' : 'P' + player;
+      const total = document.createElement('strong');
+      total.textContent = points;
+      tile.append(label,total);
+      return tile;
+    }));
+  }
+
+  function render(next) {
+    if (typeof next.phase !== 'string') return;
+    if (settings.buzz && next.haptics && navigator.vibrate && !document.hidden &&
+        next.phase === 'race' && state?.phase === 'race' && next.round === state.round &&
+        next.player === state.player && next.impacts > state.impacts) navigator.vibrate([32, 24, 48]);
+    // Never carry a held stick into a new turn, a list, or the next race.
+    const mode = [next.revision, next.turn, next.paused, next.picker, next.finishedBuilding, next.highlight, next.signal].join('/');
+    state = next;
+    if (mode !== lastMode) {
+      lastMode = mode;
+      neutral();
+      selectedGroup = choiceKey = categoryKey = '';
+      $('pass-dialog').hidden = true;
+      $('route-controls').hidden = true;
+      $('choices').scrollTop = 0;
+    }
+    const race = state.phase === 'race';
+    const choose = state.picker || state.phase === 'draft' || state.phase === 'coursevote';
+    const active = playing();
+    const tools = building() && active;
+    document.querySelector('header').inert = modalOpen();
+    document.body.dataset.phase = state.phase;
+    document.body.dataset.paused = String(state.paused);
+    document.documentElement.style.setProperty('--player', state.color || '#d7f969');
+    $('player').textContent = state.practice ? 'Practice' : 'P' + state.player;
+    $('menu-button').textContent = state.practice ? 'Back to room' : 'Menu';
+    $('signal').hidden = !state.signal || state.paused;
+    $('signal').textContent = state.signal || '';
+    $('round').textContent = state.round > 0 ? 'Round ' + state.round : '';
+    const seconds = Math.ceil(state.seconds);
+    $('clock').textContent = state.phase === 'countdown' ? Math.max(1, seconds)
+      : seconds > 0 && (race || ['draft','coursevote','buildreveal'].includes(state.phase) || (state.shared && state.phase === 'placement')) ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0') : '';
+    $('title').textContent = camera ? 'Free camera' : state.title || '';
+    $('hint').textContent = camera ? 'Drag to look. Tap Focus to return.' : state.hint || '';
+    document.querySelector('.caption').hidden = modalOpen() || state.paused || state.highlight || (choose && active) ||
+      (!state.title && !state.hint && !camera);
+    document.querySelector('.actions').classList.toggle('single', !race && !tools);
+    showAction('primary',state.primary,race ? 'jump' : 'place',active && !choose && !camera);
+    showAction('secondary',state.secondary,race ? 'dive' : 'pieces',active && state.secondaryEnabled && !choose && !camera);
+    $('move-zone').hidden = !active || !(race || camera);
+    $('arrows').hidden = !tools || camera;
+    $('build-tools').hidden = !tools;
+    $('finish').hidden = camera;
+    document.querySelector('[data-action="Rotate"]').hidden = !state.canRotate || camera;
+    document.querySelector('[data-action="Undo"]').hidden = !state.canUndo || camera;
+    document.querySelector('[data-action="SnapHeight"]').hidden = camera;
+    $('height').textContent = camera ? 'Fly' : Number(state.height || 0).toFixed(2) + ' m';
+    $('camera').classList.toggle('on',camera);
+    $('camera').textContent = camera ? 'Stop flying' : 'Fly';
+    $('menu-button').disabled = state.phase === 'lobby' || state.paused;
+    $('react').hidden = !race || state.practice || state.paused || modalOpen();
+    renderFeedback(race, tools, seconds);
+    $('next-racer').hidden = !state.canCycle || state.paused || modalOpen();
+    $('past-runs').hidden = !state.hasRoutes || !tools || camera;
+    $('route-label').textContent = state.route || 'Past runs';
+    document.querySelector('[data-route="trail"]').textContent = state.routesHidden ? 'Show trail' : 'Hide trail';
+    document.querySelector('[data-route="watch"]').disabled = !state.hasTrail;
+    document.querySelector('[data-route="visit"]').disabled = !state.hasTrail;
+    renderChoices();
+    if (embedded) window.threeDutchPlayer.updateHud(state, modalOpen());
+  }
+
+  function choice(target,value) { send({choiceTarget:target,choiceValue:value}); }
+  function renderChoices() {
+    const sheet = $('choices'), options = $('options'), categories = $('categories');
+    const visible = !modalOpen() && (state.paused || (state.turn && (state.picker || state.phase === 'draft' || state.phase === 'coursevote')));
+    sheet.hidden = !visible;
+    if (!visible) return;
+    const items = state.paused ? (state.menu || []).map((label,id) => ({id,label})) : (state.options || []);
+    $('choices-title').textContent = state.paused ? 'Match menu' : state.picker ? 'Choose a piece' : state.phase === 'coursevote' ? state.title : 'Choose a section';
+    $('back').hidden = state.paused || !state.picker;
+    $('recent').hidden = state.paused || !state.picker || !state.recent;
+    $('recent').textContent = state.recent ? 'Last · ' + state.recent : '';
+    $('favorite').hidden = state.paused || !state.picker || !state.favorite;
+    $('favorite').textContent = state.favorite ? 'Most used · ' + state.favorite : '';
+    $('choices-title').hidden = !$('favorite').hidden;
+    const groups = state.picker && !state.paused ? [...new Set(items.map(item => item.group))] : [];
+    if (!groups.includes(selectedGroup)) selectedGroup = items.find(item=>item.selected)?.group || groups[0] || '';
+    const groupSignature = groups.join('|') + selectedGroup;
+    if (groupSignature !== categoryKey) {
+      categoryKey = groupSignature; categories.replaceChildren();
+      for (const group of groups) {
+        const button = document.createElement('button'); button.textContent = group;
+        button.classList.toggle('selected',group === selectedGroup);
+        button.onclick = () => { sheet.scrollTop = 0; selectedGroup = group; choiceKey = ''; choice(1, items.find(item=>item.group===group).id); renderChoices(); };
+        categories.append(button);
+      }
+    }
+    const filtered = groups.length ? items.filter(item=>item.group===selectedGroup) : items;
+    const signature = (state.paused ? 'menu' : state.phase) + selectedGroup + JSON.stringify(filtered.map(item=>[item.id,item.label,item.disabled]));
+    if (signature !== choiceKey) {
+      choiceKey = signature; options.replaceChildren();
+      for (const item of filtered) {
+        const button = document.createElement('button'); button.textContent = item.label; button.dataset.id = item.id; button.disabled = Boolean(item.disabled);
+        button.onclick = () => state.paused ? send({command:'menu',menuIndex:item.id}) : choice(state.picker ? 2 : state.phase === 'coursevote' ? 4 : 3,item.id);
+        options.append(button);
+      }
+    }
+    for (const button of options.children) button.classList.toggle('selected',Boolean(filtered.find(item=>String(item.id)===button.dataset.id)?.selected));
+  }
+  // The action buttons also work as one continuous Jump → Dive gesture.
+  function setAction(pointer, bit) {
+    if (bit) buttonPointers.set(pointer, bit);
+    else buttonPointers.delete(pointer);
+    held = 0;
+    for (const value of buttonPointers.values()) held |= value;
+    $('primary').classList.toggle('pressed', Boolean(held & 1));
+    $('secondary').classList.toggle('pressed', Boolean(held & 2));
+    send();
+    if (bit) vibrate();
+  }
+  function onRelease(element, release) {
+    element.onpointerup = element.onpointercancel = element.onlostpointercapture = release;
+  }
+  function bindAction(id,bit) {
+    const button = $(id);
+    button.onpointerdown = event => {
+      if (button.disabled || !playing()) return;
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      setAction(event.pointerId, bit);
+    };
+    button.onpointermove = event => {
+      if (state.phase !== 'race' || buttonPointers.get(event.pointerId) !== 1) return;
+      const target = $('secondary').getBoundingClientRect();
+      if (Math.hypot(event.clientX - target.x - target.width/2, event.clientY - target.y - target.height/2) < target.width * .56)
+        setAction(event.pointerId, 2);
+    };
+    onRelease(button, event => {
+      if (buttonPointers.has(event.pointerId)) setAction(event.pointerId, 0);
+    });
+  }
+  bindAction('primary',1);
+  bindAction('secondary',2);
+
+  function resetStick() {
+    $('stick').style.transform = '';
+    $('thumb').style.transform = '';
+  }
+  const zone = $('move-zone');
+  zone.onpointerdown = event => {
+    if (stickPointer !== null || !playing()) return;
+    event.preventDefault();
+    stickPointer = event.pointerId;
+    zone.setPointerCapture(stickPointer);
+    const rect = $('stick').getBoundingClientRect();
+    const x = rect.x + rect.width/2, y = rect.y + rect.height/2;
+    // A floating start is neutral even if the player misses the painted ring.
+    origin = {x:settings.fixed ? x : event.clientX, y:settings.fixed ? y : event.clientY, radius:rect.width * .32};
+    $('stick').style.transform = 'translate(' + (origin.x-x) + 'px,' + (origin.y-y) + 'px)';
+    moveStick(event);
+    send();
+  };
+  function moveStick(event) {
+    if (event.pointerId !== stickPointer) return;
+    const dx = event.clientX - origin.x, dy = event.clientY - origin.y;
+    const distance = Math.hypot(dx,dy);
+    const dead = origin.radius * .13;
+    const scale = Math.min(1,Math.max(0,(distance-dead)/(origin.radius-dead))) / Math.max(1,distance);
+    move = {x:dx * scale,y:-dy * scale};
+    if (embedded) send();
+    $('thumb').style.transform = 'translate(' + move.x*origin.radius + 'px,' + -move.y*origin.radius + 'px)';
+  }
+  zone.onpointermove = moveStick;
+  onRelease(zone, event => {
+    if (stickPointer !== event.pointerId) return;
+    stickPointer = null;
+    move = {x:0,y:0};
+    resetStick();
+    send();
+  });
+
+  for (const button of document.querySelectorAll('[data-move]')) {
+    const [x,y] = button.dataset.move.split(',').map(Number);
+    button.onpointerdown = event => {
+      if (!playing() || directionPointer !== null) return;
+      event.preventDefault();
+      directionPointer = event.pointerId;
+      button.setPointerCapture(directionPointer);
+      move = {x,y};
+      send();
+      vibrate();
+    };
+    onRelease(button, event => {
+      if (directionPointer !== event.pointerId) return;
+      directionPointer = null;
+      move = {x:0,y:0};
+      send();
+    });
+  }
+  for (const [id,value] of [['up',1],['down',-1]]) {
+    const button = $(id);
+    button.onpointerdown = event => {
+      if (!playing() || heightPointer !== null) return;
+      event.preventDefault();
+      heightPointer = event.pointerId;
+      button.setPointerCapture(heightPointer);
+      height = value;
+      send();
+      vibrate();
+    };
+    onRelease(button, event => {
+      if (heightPointer !== event.pointerId) return;
+      heightPointer = null;
+      height = 0;
+      send();
+    });
+  }
+
+  $('view').onpointerdown = event => {
+    if (!playing() || viewPointer !== null || !(building() || state.phase === 'race')) return;
+    viewPointer = event.pointerId;
+    lastPoint = {x:event.clientX,y:event.clientY};
+    $('view').setPointerCapture(viewPointer);
+  };
+  $('view').onpointermove = event => {
+    if (viewPointer !== event.pointerId) return;
+    const x = look.x + (event.clientX-lastPoint.x)*.035, y = look.y + (event.clientY-lastPoint.y)*.035;
+    const length = Math.max(1, Math.hypot(x,y));
+    look = {x:x/length,y:y/length};
+    lastPoint = {x:event.clientX,y:event.clientY};
+    if (embedded) send();
+  };
+  onRelease($('view'), event => {
+    if (viewPointer !== event.pointerId) return;
+    viewPointer = null;
+    send();
+  });
+
+  function applySettings() {
+    for (const button of document.querySelectorAll('[data-setting]')) {
+      const key = button.dataset.setting;
+      button.setAttribute('aria-pressed',String(settings[key]));
+      document.body.classList.toggle(key,settings[key]);
+    }
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(preferenceKey));
+    for (const key of Object.keys(settings)) if (typeof saved?.[key] === 'boolean') settings[key] = saved[key];
+  } catch (_) {}
+  applySettings();
+  for (const button of document.querySelectorAll('[data-setting]')) {
+    button.onclick = () => {
+      const key = button.dataset.setting;
+      settings[key] = !settings[key];
+      applySettings();
+      try { localStorage.setItem(preferenceKey, JSON.stringify(settings)); } catch (_) {}
+      vibrate();
+    };
+  }
+  function panel(id) {
+    neutral();
+    $('route-controls').hidden = id !== 'route-controls';
+    $('preferences').hidden = id !== 'preferences';
+    $('pass-dialog').hidden = id !== 'pass-dialog';
+    if (state) render(state);
+  }
+  $('past-runs').onclick = () => panel('route-controls');
+  $('route-close').onclick = () => panel(null);
+  $('next-racer').onclick = () => send({actions:actions.Pass});
+  $('react').onclick = () => send({actions:actions.Rotate});
+  for (const button of document.querySelectorAll('[data-route]')) button.onclick = () => {
+    send({command:button.dataset.route});
+    if (['watch','trail'].includes(button.dataset.route)) panel(null);
+  };
+  $('layout').onclick = () => panel('preferences');
+  $('close-layout').onclick = $('cancel-pass').onclick = () => panel(null);
+  $('finish').onclick = () => panel('pass-dialog');
+  $('back').onclick = () => send({actions:actions.Back});
+  $('recent').onclick = () => send({actions:actions.Rotate});
+  $('favorite').onclick = () => send({actions:actions.Undo});
+  for (const button of document.querySelectorAll('[data-action]')) button.onclick = () => {
+    const action = button.dataset.action;
+    if (action === 'Pass') {
+      if ($('pass-dialog').hidden) return;
+      button.disabled = true;
+      send({actions:actions.Pass});
+      setTimeout(() => { button.disabled = false; },500);
+    } else if (playing() && !camera) send({actions:actions[action]});
+  };
+  $('camera').onclick = () => {
+    const fly = !camera;
+    neutral(false);
+    camera = fly;
+    send();
+    render(state);
+  };
+  $('focus').onclick = () => { neutral(false); send({command:'focus'}); render(state); };
+  $('menu-button').onclick = () => { neutral(false); send({command:'pause'}); };
+  $('join-button').onclick=()=>{fullscreen();join();}; $('fullscreen').onclick=fullscreen;
+  document.addEventListener('visibilitychange',()=>{
+    neutral(); if(away()) {video?.close();wakeLock?.release?.();} else {connectVideo();fullscreen();}
+  });
+  addEventListener('resize',()=>{neutral();if(!portrait())connectVideo();if(state && !$('controller').hidden)render(state);});
+  addEventListener('blur',()=>neutral());
+  addEventListener('pagehide',()=>{stopped=true;neutral();clearTimeout(reconnectTimer);control?.close();video?.close();});
+  addEventListener('hashchange',()=>location.reload());
+  if (embedded) {
+    document.documentElement.classList.add('embedded');
+    $('join').hidden = true;
+    const script = document.createElement('script');
+    script.src = 'web-player.js';
+    script.onload = () => { window.threeDutchPlayer = window.createTouchPlayer(render, neutral, fullscreen); };
+    document.head.append(script);
+  } else setInterval(()=>{
+    send();
+    $('video-status').textContent = state && !['lobby','menu'].includes(state.phase) && performance.now()-lastVideo>1800 ? 'Waiting for your video…' : '';
+  },33);
+})();

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#101b2b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>3DUTCH · Phone controller</title>
+  <link rel="stylesheet" href="controller.css">
+  <script src="controller.js" defer></script>
+</head>
+<body data-connected="false">
+  <canvas id="view" width="640" height="360" aria-label="Your live player camera"></canvas>
+  <section id="join" class="join-card">
+    <div class="wordmark"><span>3</span>DUTCH</div>
+    <h1>Your phone. Your view.</h1>
+    <p>Join the same Wi-Fi as the host and turn your phone sideways.</p>
+    <button id="join-button" class="join-button">JOIN GAME</button>
+    <p id="join-error" role="status"></p>
+  </section>
+  <section id="web-lobby" hidden aria-label="Play with friends">
+    <div class="lobby-card">
+      <div class="wordmark"><span>3</span>DUTCH</div>
+      <div id="web-entry">
+        <h1>Race with friends</h1>
+        <form id="join-room">
+          <label for="room-code">Room code</label>
+          <div class="join-row">
+            <input id="room-code" type="text" placeholder="Enter code" autocapitalize="characters" autocomplete="off"
+                   spellcheck="false" maxlength="16" enterkeyhint="go" aria-describedby="room-note">
+            <button class="go">Join room</button>
+          </div>
+        </form>
+        <button class="text-link" id="new-room">Host a game instead</button>
+      </div>
+      <div id="web-create" hidden>
+        <h1>Host a game</h1>
+        <label class="course-row" for="course-select">Course
+          <select id="course-select" aria-describedby="course-detail"></select>
+        </label>
+        <p id="course-detail"></p>
+        <div class="seats"><span>Players</span>
+          <button data-seats="2" aria-pressed="true">2</button><button data-seats="3">3</button><button data-seats="4">4</button>
+        </div>
+        <div class="rules"><label id="shared-rule"><input type="checkbox" id="shared">Build together</label>
+          <label><input type="checkbox" id="replays">Replay race</label></div>
+        <div class="join-row"><button id="join-instead">Back</button><button id="create-room" class="go">Create room</button></div>
+      </div>
+      <div id="web-room" hidden>
+        <div class="room-heading"><h1 id="room-name"></h1><span id="room-role"></span></div>
+        <div class="join-row"><strong id="share-code"></strong><button id="share-room">Copy invite</button></div>
+        <div id="lineup" aria-label="Players connected"></div>
+        <div class="join-row"><button id="leave-room">Leave room</button><button id="practice-room">Practice</button><button id="start-room" class="go" hidden disabled>Start game</button></div>
+      </div>
+      <p id="room-note" role="status"></p>
+    </div>
+  </section>
+  <main id="controller" hidden>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="jump" viewBox="0 0 24 24"><path d="M5 11l7-7 7 7M12 4v14M5 21h14"/></symbol>
+      <symbol id="dive" viewBox="0 0 24 24"><path d="M6 5l13 13M9 18h10V8M3 11l4 4M2 17l3 3"/></symbol>
+      <symbol id="place" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+      <symbol id="pieces" viewBox="0 0 24 24"><path d="M12 3l10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></symbol>
+      <symbol id="adjust" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+      <symbol id="smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9v1m6-1v1m-7 4q4 6 8 0"/></symbol>
+    </svg>
+    <header>
+      <div class="identity"><strong id="player"></strong><span id="round"></span></div>
+      <span id="clock"></span><span id="connection" role="status"></span>
+      <button id="react" aria-label="Cheer" hidden><svg><use href="#smile"/></svg></button>
+      <button id="fullscreen" aria-label="Fullscreen"><svg><use href="#expand"/></svg></button>
+      <button id="layout" aria-label="Adjust phone controls"><svg><use href="#adjust"/></svg></button>
+      <button id="menu-button">Menu</button>
+    </header>
+    <div class="caption"><strong id="title"></strong><span id="hint"></span></div>
+    <div id="video-status" role="status"></div>
+    <div id="signal" role="status" hidden></div>
+    <div id="move-zone" hidden>
+      <div id="stick" aria-label="Movement joystick"><div id="thumb"></div></div>
+    </div>
+    <div id="arrows" aria-label="Move piece" hidden>
+      <button data-move="0,1" aria-label="Forward"><svg><use href="#arrow"/></svg></button>
+      <button data-move="-1,0" aria-label="Left"><svg><use href="#arrow"/></svg></button>
+      <button data-move="1,0" aria-label="Right"><svg><use href="#arrow"/></svg></button>
+      <button data-move="0,-1" aria-label="Backward"><svg><use href="#arrow"/></svg></button>
+    </div>
+    <div id="build-tools" hidden>
+      <div id="altitude">
+        <button id="up" aria-label="Raise">+</button><span id="height"></span>
+        <button id="down" aria-label="Lower">−</button>
+      </div>
+      <div id="tool-row">
+        <button data-action="SnapHeight">Snap</button><button data-action="Rotate">Rotate</button>
+        <button data-action="Undo">Undo</button><button id="camera">Fly</button><button id="focus">Focus</button>
+      </div>
+      <button id="finish">End turn</button>
+    </div>
+    <div class="actions">
+      <button id="secondary" class="action secondary" hidden><svg><use href="#dive"/></svg><span>Dive</span></button>
+      <button id="primary" class="action primary" hidden><svg><use href="#jump"/></svg><span>Jump</span></button>
+    </div>
+    <div id="scores"></div>
+    <div id="web-status" hidden></div>
+    <div id="distance" role="progressbar" aria-label="Course progress" hidden>
+      <div class="rail"><span id="distance-fill"></span><i id="checkpoint"></i></div>
+      <span class="flag"></span>
+    </div>
+    <div id="recap" hidden></div>
+    <button id="next-racer" hidden>Next racer</button>
+    <button id="past-runs" hidden>Past runs</button>
+    <section id="route-controls" class="sheet compact" hidden aria-label="Past runs">
+      <div class="sheet-head"><h2 id="route-label"></h2><button id="route-close">Done</button></div>
+      <p id="trail-key">Solid lines mark the ground. Dashes mark jumps.</p>
+      <div class="route-grid">
+        <button data-route="route">Next run</button><button data-route="visit">Next visit</button>
+        <button data-route="watch">Watch</button><button data-route="trail">Hide trail</button>
+      </div>
+    </section>
+    <section id="choices" class="sheet" hidden aria-label="Game choices">
+      <div class="sheet-head"><h2 id="choices-title"></h2><button id="recent" hidden></button><button id="favorite" hidden></button><button id="back">Back</button></div>
+      <nav id="categories"></nav><div id="options"></div>
+    </section>
+    <section id="preferences" class="sheet compact" hidden aria-label="Phone controls">
+      <div class="sheet-head"><h2>Phone controls</h2><button id="close-layout">Done</button></div>
+      <button data-setting="mirror">Left-handed layout</button>
+      <button data-setting="large">Larger buttons</button>
+      <button data-setting="fixed">Fixed joystick</button>
+      <button data-setting="buzz">Touch vibration</button>
+    </section>
+    <section id="pass-dialog" class="sheet compact" hidden aria-label="End your turn">
+      <h2>Finish building?</h2>
+      <p>Your pieces will stay on the course.</p>
+      <div class="confirm"><button id="cancel-pass">Keep building</button><button data-action="Pass">End turn</button></div>
+    </section>
+  </main>
+  <section id="rotate" class="rotate"><span>↻</span><h1>Turn your phone sideways</h1><p>Your camera and controls need landscape view.</p></section>
+</body>
+</html>

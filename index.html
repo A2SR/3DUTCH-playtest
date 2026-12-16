@@ -97,7 +97,7 @@
       </div>
     </div>
     <footer>
-      <div><strong>3DUTCH</strong> <span>Playtest · 6af1198</span></div>
+      <div><strong>3DUTCH</strong> <span>Playtest · 2fd8f4f</span></div>
       <div class="buttons">
       <button id="guide-button" aria-haspopup="dialog">How to play</button>
       <button id="fullscreen" hidden><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 7V2h5m4 0h5v5m0 4v5h-5m-4 0H2v-5"/></svg>Fullscreen</button>
@@ -169,7 +169,7 @@
     guide.onclose = () => canvas.focus();
     // Leave keyboard navigation inside the guide, including Escape to close it.
     window.addEventListener('keydown',event => { if(guide.open) event.stopImmediatePropagation(); },true);
-    const buildUrl = 'Build/6af1198';
+    const buildUrl = 'Build/2fd8f4f';
     const prefix = buildUrl + '/3DUTCH';
     function fail(message) {
       byId('reason').textContent = message;
@@ -192,7 +192,7 @@
     const config = {
       dataUrl:prefix+'.data',frameworkUrl:prefix+'.framework.js',codeUrl:prefix+'.wasm',
       streamingAssetsUrl:buildUrl+'/StreamingAssets',fullscreenElementID:'unity-fullscreen-container',
-      companyName:'3DUTCH',productName:'3DUTCH',productVersion:'0.0.92',
+      companyName:'3DUTCH',productName:'3DUTCH',productVersion:'0.1.0',
       devicePixelRatio:Math.min(devicePixelRatio,mobile ? 1.5 : 2,Math.sqrt((mobile ? 1400000 : 3700000)/(innerWidth*innerHeight))),
       showBanner:(message,type) => {
         if (type === 'error') fail('Reload the page in a browser with WebGL 2 enabled. If memory is low, close other tabs first.');
@@ -202,7 +202,7 @@
     // Pages serves binary files without Content-Encoding. Stream the two large
     // transfers through the browser's native gzip decoder, with the original
     // Unity files as fallback. Keep no session or invite data in these URLs.
-    const packed = {".data":{"size":5491875,"expanded":14772731},".wasm":{"size":14229076,"expanded":49216826}};
+    const packed = {".data":{"size":5494958,"expanded":14783931},".wasm":{"size":14281022,"expanded":49276195}};
     const resources = [];
     let assetProgress = 0;
     async function getGameFiles() {
