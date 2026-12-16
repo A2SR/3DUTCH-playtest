@@ -97,7 +97,7 @@
       </div>
     </div>
     <footer>
-      <div><strong>3DUTCH</strong> <span>Playtest · 2dec429</span></div>
+      <div><strong>3DUTCH</strong> <span>Playtest · 6af1198</span></div>
       <div class="buttons">
       <button id="guide-button" aria-haspopup="dialog">How to play</button>
       <button id="fullscreen" hidden><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 7V2h5m4 0h5v5m0 4v5h-5m-4 0H2v-5"/></svg>Fullscreen</button>
@@ -134,7 +134,7 @@
       window.addEventListener('orientationchange',keyboardSpace);
     }
     byId('hint').textContent = location.hash.startsWith('#room=') ? 'Your room code will be filled in for you.' :
-      mobile ? 'Turn your phone sideways to build and race.' : 'A friend can join from a phone using your room invite.';
+      mobile ? 'Turn sideways to race. Keep the host tab open while friends join.' : 'Host any of the five courses and invite friends on phones or computers.';
     const guide = byId('guide');
     const layouts = [...guide.querySelectorAll('nav button')];
     const bindings = [
@@ -156,10 +156,10 @@
         return [term,key];
       }));
       byId('tip').textContent = [
-        'Choose Play with friends to create a private room. Copy the invite and send it to the other players.',
+        'In Play with friends, pick one of five courses and create a room. Share the invite. Only the person who created the room can start.',
         'Use this layout when sharing one keyboard in Couch play. Each online player uses the first keyboard layout.',
         'Use the right stick to look around. Hold the left trigger while building to fly the camera.',
-        'Open the invite on your phone and tap Join room. Turn sideways, then slide from Jump to Dive for extra distance.'
+        'Open an invite and tap Join room, or choose Host a game instead to pick a course. Only the host sees Start game.'
       ][index];
     }
     layouts.forEach((button,i) => button.onclick=()=>controls(i));
@@ -169,7 +169,7 @@
     guide.onclose = () => canvas.focus();
     // Leave keyboard navigation inside the guide, including Escape to close it.
     window.addEventListener('keydown',event => { if(guide.open) event.stopImmediatePropagation(); },true);
-    const buildUrl = 'Build/2dec429';
+    const buildUrl = 'Build/6af1198';
     const prefix = buildUrl + '/3DUTCH';
     function fail(message) {
       byId('reason').textContent = message;
@@ -192,7 +192,7 @@
     const config = {
       dataUrl:prefix+'.data',frameworkUrl:prefix+'.framework.js',codeUrl:prefix+'.wasm',
       streamingAssetsUrl:buildUrl+'/StreamingAssets',fullscreenElementID:'unity-fullscreen-container',
-      companyName:'3DUTCH',productName:'3DUTCH',productVersion:'0.0.89',
+      companyName:'3DUTCH',productName:'3DUTCH',productVersion:'0.0.92',
       devicePixelRatio:Math.min(devicePixelRatio,mobile ? 1.5 : 2,Math.sqrt((mobile ? 1400000 : 3700000)/(innerWidth*innerHeight))),
       showBanner:(message,type) => {
         if (type === 'error') fail('Reload the page in a browser with WebGL 2 enabled. If memory is low, close other tabs first.');
@@ -202,7 +202,7 @@
     // Pages serves binary files without Content-Encoding. Stream the two large
     // transfers through the browser's native gzip decoder, with the original
     // Unity files as fallback. Keep no session or invite data in these URLs.
-    const packed = {".data":{"size":5492031,"expanded":14771387},".wasm":{"size":14226323,"expanded":49214016}};
+    const packed = {".data":{"size":5491875,"expanded":14772731},".wasm":{"size":14229076,"expanded":49216826}};
     const resources = [];
     let assetProgress = 0;
     async function getGameFiles() {
