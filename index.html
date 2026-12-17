@@ -97,7 +97,7 @@
       </div>
     </div>
     <footer>
-      <div><strong>3DUTCH</strong> <span>Playtest · f812517</span></div>
+      <div><strong>3DUTCH</strong> <span>Playtest · 2d17c93</span></div>
       <div class="buttons">
       <button id="guide-button" aria-haspopup="dialog">How to play</button>
       <button id="fullscreen" hidden><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 7V2h5m4 0h5v5m0 4v5h-5m-4 0H2v-5"/></svg>Fullscreen</button>
@@ -171,7 +171,7 @@
     guide.onclose = () => canvas.focus();
     // Leave keyboard navigation inside the guide, including Escape to close it.
     window.addEventListener('keydown',event => { if(guide.open) event.stopImmediatePropagation(); },true);
-    const buildUrl = 'Build/f812517';
+    const buildUrl = 'Build/2d17c93';
     const prefix = buildUrl + '/3DUTCH';
     function fail(message) {
       byId('reason').textContent = message;
@@ -204,7 +204,7 @@
     // Pages serves binary files without Content-Encoding. Stream the two large
     // transfers through the browser's native gzip decoder, with the original
     // Unity files as fallback. Keep no session or invite data in these URLs.
-    const packed = {".data":{"size":5496637,"expanded":14788699},".wasm":{"size":14288317,"expanded":49287609}};
+    const packed = {".data":{"size":5497525,"expanded":14791419},".wasm":{"size":14263317,"expanded":49301379}};
     const resources = [];
     let assetProgress = 0;
     async function getGameFiles() {
