@@ -74,7 +74,14 @@
       <button id="layout" aria-label="Adjust phone controls"><svg><use href="#adjust"/></svg></button>
       <button id="menu-button">Menu</button>
     </header>
-    <div class="caption"><strong id="title"></strong><span id="hint"></span></div>
+    <div id="summary">
+      <div class="caption"><strong id="title"></strong><span id="hint"></span></div>
+      <section id="results-board" hidden aria-label="Standings">
+        <div id="scores" role="group" aria-label="Select a player to see their points"></div>
+        <div id="breakdown" role="status" hidden></div>
+        <div id="recap" hidden></div>
+      </section>
+    </div>
     <div id="video-status" role="status"></div>
     <div id="signal" role="status" aria-atomic="true" hidden>
       <span id="signal-icon" aria-hidden="true"></span>
@@ -104,11 +111,6 @@
       <button id="secondary" class="action secondary" hidden><svg><use href="#dive"/></svg><span>Dive</span></button>
       <button id="primary" class="action primary" hidden><svg><use href="#jump"/></svg><span>Jump</span></button>
     </div>
-    <section id="results-board" hidden aria-label="Standings">
-      <div id="scores" role="group" aria-label="Select a player to see their points"></div>
-      <div id="breakdown" role="status" hidden></div>
-      <div id="recap" hidden></div>
-    </section>
     <div id="web-status" hidden></div>
     <div id="replay-score" hidden>
       <div><strong id="live-points"></strong> · Replays</div>
@@ -138,7 +140,7 @@
       <button data-setting="mirror">Left-handed layout</button>
       <button data-setting="large">Larger buttons</button>
       <button data-setting="fixed">Fixed joystick</button>
-      <button data-setting="buzz">Touch vibration</button>
+      <button data-setting="buzz">Phone vibration</button>
     </section>
     <section id="pass-dialog" class="sheet compact" hidden aria-label="End your turn">
       <h2>Finish building?</h2>

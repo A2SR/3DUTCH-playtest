@@ -1,5 +1,5 @@
 // Same-origin companion to Unity's WebGL canvas. No credentials, socket or video stream.
-window.createTouchPlayer = function (render, neutral, ui, body) {
+window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
   'use strict';
   const $ = id => ui.getElementById(id);
   let state, seats = 2, inviteFilled = false, copiedUntil = 0;
@@ -215,6 +215,7 @@ window.createTouchPlayer = function (render, neutral, ui, body) {
   document.addEventListener('visibilitychange',clear);
   addEventListener('orientationchange', clear);
   function reset() {
+    stopPulses();
     neutral(false);
     clear();
     // Keep the typed code and course, but dismiss a keyboard left behind on lock.

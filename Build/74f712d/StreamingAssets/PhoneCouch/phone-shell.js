@@ -88,6 +88,9 @@ window.installThreeDutchTouch = async function (canvas, url, bridge) {
   }
   let lastSample = 0;
   let graphicsLost = false;
+  // A backgrounded PWA can still run its one-second timer and send packets.
+  // Tell the simulation when the controls are unavailable on a healthy link.
+  bridge.isAway = () => asleep || document.hidden || graphicsLost;
   // A suspended web view can skip every visibility event. Detect the gap
   // before Unity consumes stale input, even if its first frame beats our timer.
   // Do the same before a new finger lands so its first action survives.
