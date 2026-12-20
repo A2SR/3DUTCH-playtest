@@ -8,6 +8,17 @@
   const embedded = !!inline || window !== parent && new URLSearchParams(location.search).get('player') === '1';
   const room = location.hash.slice(1);
   const storageKey = '3dutch.phone.' + room;
+  const nickname = $(embedded ? 'racer-name' : 'lan-name');
+  const nameKey = '3dutch.racing-name';
+  try { nickname.value = localStorage.getItem(nameKey) || ''; } catch (_) {}
+  nickname.oninput = () => {
+    if (nickname.value.match(/[^a-zA-Z0-9À-ÖØ-öø-ÿ _'-]/))
+      nickname.value = nickname.value.replace(/[^a-zA-Z0-9À-ÖØ-öø-ÿ _'-]/g,'');
+    try { localStorage.setItem(nameKey,nickname.value); } catch (_) {}
+  };
+  nickname.onkeydown = event => {
+    if (event.key === 'Enter') { event.preventDefault(); nickname.blur(); }
+  };
   let session, control, video, state, sequence = 0, stopped = false, joining = false, reconnectTimer;
   let held = 0, move = {x:0,y:0}, look = {x:0,y:0}, height = 0, camera = false, stickPointer = null, viewPointer = null;
   let lastPoint, lastVideo = 0, selectedGroup = '', choiceKey = '', categoryKey = '', wakeLock;
@@ -19,7 +30,37 @@
   const modalOpen = () => !$('preferences').hidden || !$('pass-dialog').hidden || !$('route-controls').hidden;
   const playing = () => state?.turn && !state.paused && !state.signal && !away() && !modalOpen();
   const building = () => state?.phase === 'placement' && !state.picker && !state.finishedBuilding;
-  const vibrate = () => { if (settings.buzz && navigator.vibrate) navigator.vibrate(9); };
+  const hasVibration = typeof navigator.vibrate === 'function';
+  let suppressNextPulse = true, pulseUntil = 0;
+  function stopPulses() {
+    suppressNextPulse = true;
+    if (pulseUntil > performance.now()) {
+      try { navigator.vibrate(0); } catch (_) { /* Browser policy may block vibration. */ }
+    }
+    pulseUntil = 0;
+  }
+  function vibrate(pattern = 9) {
+    if (!hasVibration || !settings.buzz || away() || stopped) return;
+    // A finger tapping Jump must not cut short an impact or checkpoint cue.
+    if (pattern === 9 && performance.now() < pulseUntil) return;
+    try {
+      if (navigator.vibrate(pattern) && Array.isArray(pattern))
+        pulseUntil = performance.now() + pattern.reduce((a,b)=>a+b,0);
+    } catch (_) { /* Touch input still works when vibration is blocked. */ }
+  }
+  function raceFeedback(next) {
+    if (!next.haptics || next.phase !== 'race' || !next.turn || next.watching ||
+        next.paused || next.signal || away() || stopped || modalOpen()) {
+      stopPulses();
+      return;
+    }
+    // The first frame after a reconnect establishes the current counters.
+    if (!suppressNextPulse && state?.phase === 'race' && next.round === state.round && next.player === state.player) {
+      if (next.impacts > state.impacts) vibrate([65, 24, 32]);
+      else if (next.checkpointSaved && !state.checkpointSaved) vibrate([18, 48, 18]);
+    }
+    suppressNextPulse = false;
+  }
   const actions = {Confirm:1, PickPiece:2, Pass:4, Dive:8, Rotate:16, Undo:32, SnapHeight:64, Back:128};
   const portrait = () => innerHeight > innerWidth;
   const away = () => document.hidden || portrait();
@@ -67,7 +108,7 @@
     try {
       if (!session) { try { session = JSON.parse(localStorage.getItem(storageKey)); } catch (_) {} }
       const response = await fetch('/join', {method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({room,resume:session?.id ?? '',key:session?.key ?? ''})});
+        body:JSON.stringify({room,nickname:nickname.value,resume:session?.id ?? '',key:session?.key ?? ''})});
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not join. Try again.');
       session = result;
@@ -88,7 +129,7 @@
     socket.onmessage = event => { if (control !== socket) return; try { render(JSON.parse(event.data)); } catch (_) {} };
     socket.onclose = () => {
       if (control !== socket) return;
-      neutral(false); $('connection').textContent = 'Reconnecting…';
+      stopPulses(); neutral(false); $('connection').textContent = 'Reconnecting…';
       if (!stopped) reconnectTimer = setTimeout(connectControl, 600);
     };
     socket.onerror = () => socket.close();
@@ -146,31 +187,46 @@
 
     const results = visible && state.phase === 'results' && !state.highlight;
     $('results-board').hidden = !results;
+    $('medal-award').hidden = !results || !state.medal;
+    if (results && state.medal) $('medal-award').textContent = state.medal;
     if (!results) {
       if (state.phase !== 'results') lastScores = '';
       return;
     }
-    $('recap').hidden = !state.recap;
-    $('recap').textContent = state.recap || '';
     const detailed = state.earned?.length === state.scores.length && state.breakdown?.length === state.scores.length;
-    const key = JSON.stringify([state.player,state.round,state.scores,state.earned,state.breakdown,state.finishTimes]);
+    const key = JSON.stringify([state.player,state.round,state.scores,state.earned,state.breakdown,state.finishTimes,state.recap,state.trapDetails,state.names]);
     if (key === lastScores) return;
     lastScores = key;
+    const recap = text => {
+      $('recap').textContent = text || '';
+      $('recap').hidden = !text;
+    };
+    recap(state.recap);
+    const racerLabel = player => player === state.player ? 'You' : state.names?.[player-1] || 'P' + player;
     const standings = state.scores.map((points,i)=>({points,player:i+1})).sort((a,b)=>b.points-a.points);
-    const select = player => {
+    let inspecting = 0;
+    const select = (player, tapped = false) => {
       for (const tile of $('scores').children)
         tile.setAttribute('aria-pressed',String(Number(tile.dataset.player) === player));
-      const name = player === state.player ? 'You' : 'P' + player;
+      const name = racerLabel(player);
       $('breakdown').textContent = name + '  ·  ' + state.breakdown[player-1];
+      inspecting = tapped && inspecting !== player ? player : 0;
+      const detail = state.trapDetails?.[inspecting-1];
+      const owner = player === state.player ? 'Your traps' : name + '’s traps';
+      recap(detail ? owner + '  ·  ' + detail : state.recap);
     };
-    $('breakdown').hidden = !detailed || !state.earned.some(points => points > 0);
+    $('breakdown').hidden = !detailed || !(state.earned.some(points => points > 0) || state.trapDetails?.some(Boolean));
     $('scores').replaceChildren(...standings.map(({points,player})=>{
       const tile = document.createElement('button');
       tile.type = 'button';
       tile.dataset.player = player;
       tile.classList.toggle('mine',player === state.player);
       const label = document.createElement('span');
-      label.textContent = player === state.player ? 'You' : 'P' + player;
+      label.textContent = racerLabel(player);
+      if (state.names?.[player-1]) {
+        tile.title = 'P' + player + ' · ' + state.names[player-1];
+        label.className = 'racer-label';
+      }
       const total = document.createElement('strong');
       total.textContent = points;
       tile.append(label,total);
@@ -188,7 +244,9 @@
             tile.setAttribute('aria-label',tile.getAttribute('aria-label') + ', finished in ' + time.textContent);
           tile.append(time);
         }
-        tile.onclick = () => select(player);
+        const traps = state.trapDetails?.[player-1];
+        if (traps) tile.setAttribute('aria-label',tile.getAttribute('aria-label') + ', traps: ' + traps);
+        tile.onclick = () => select(player,true);
       }
       return tile;
     }));
@@ -197,9 +255,7 @@
 
   function render(next) {
     if (typeof next.phase !== 'string') return;
-    if (settings.buzz && next.haptics && navigator.vibrate && !document.hidden &&
-        next.phase === 'race' && state?.phase === 'race' && next.round === state.round &&
-        next.player === state.player && next.impacts > state.impacts) navigator.vibrate([32, 24, 48]);
+    raceFeedback(next);
     // Never carry a held stick into a new turn, a list, or the next race.
     const mode = [next.revision, next.turn, next.paused, next.picker, next.finishedBuilding, next.highlight, next.signal].join('/');
     state = next;
@@ -230,7 +286,9 @@
     }
     $('round').textContent = state.round > 0 ? 'Round ' + state.round : '';
     const seconds = Math.ceil(state.seconds);
-    $('clock').textContent = state.phase === 'countdown' ? Math.max(1, seconds)
+    $('clock').textContent = state.phase === 'results' && state.finalRound && !state.highlight && state.primary === 'Vote now'
+      ? 'Vote in ' + Math.max(1,seconds) + 's'
+      : state.phase === 'countdown' ? Math.max(1, seconds)
       : seconds > 0 && (race || ['draft','coursevote','buildreveal'].includes(state.phase) || (state.shared && state.phase === 'placement')) ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0') : '';
     $('title').textContent = camera ? 'Free camera' : state.title || '';
     $('hint').textContent = camera ? 'Drag to look. Tap Focus to return.' : state.hint || '';
@@ -456,6 +514,7 @@
   function applySettings() {
     for (const button of ui.querySelectorAll('[data-setting]')) {
       const key = button.dataset.setting;
+      if (key === 'buzz') button.hidden = !hasVibration;
       button.setAttribute('aria-pressed',String(settings[key]));
       body.classList.toggle(key,settings[key]);
     }
@@ -469,6 +528,7 @@
     button.onclick = () => {
       const key = button.dataset.setting;
       settings[key] = !settings[key];
+      if (key === 'buzz' && !settings.buzz) stopPulses();
       applySettings();
       try { localStorage.setItem(preferenceKey, JSON.stringify(settings)); } catch (_) {}
       vibrate();
@@ -520,13 +580,14 @@
     keepAwake();
   }
   document.addEventListener('visibilitychange',()=>{
+    stopPulses();
     neutral();
     if (document.hidden) { video?.close(); wakeLock?.release?.(); }
     else { connectVideo(); if (embedded || session) keepAwake(); }
   });
   addEventListener('resize',()=>{neutral();if(!portrait())connectVideo();if(state && !$('controller').hidden)render(state);});
-  addEventListener('blur',()=>neutral());
-  addEventListener('pagehide',()=>{stopped=true;neutral();clearTimeout(reconnectTimer);control?.close();video?.close();});
+  addEventListener('blur',()=>{stopPulses();neutral();});
+  addEventListener('pagehide',()=>{stopped=true;stopPulses();neutral();clearTimeout(reconnectTimer);control?.close();video?.close();});
   addEventListener('pageshow', () => {
     if (!stopped) return;
     stopped = false;
@@ -537,7 +598,7 @@
   if (embedded) {
     root.classList.add('embedded');
     $('join').hidden = true;
-    const initialize = () => { window.threeDutchPlayer = window.createTouchPlayer(render, neutral, ui, body); };
+    const initialize = () => { window.threeDutchPlayer = window.createTouchPlayer(render, neutral, ui, body, stopPulses); };
     if (inline) initialize();
     else {
       const script = document.createElement('script');

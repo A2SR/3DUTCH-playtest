@@ -25,15 +25,17 @@ window.installThreeDutchTouch = async function (canvas, url, bridge) {
     ui.append(root);
     // On iOS the keyboard can change just the visual viewport. Keep Join
     // reachable and restore the whole touch surface even after a screen lock.
-    const code = ui.getElementById('room-code');
+    const fields = [ui.getElementById('room-code'),ui.getElementById('racer-name')];
     const viewport = window.visualViewport;
     function fitKeyboard() {
-      const typing = ui.activeElement === code && viewport?.scale === 1 && innerHeight - viewport.height > 80;
+      const typing = fields.includes(ui.activeElement) && viewport?.scale === 1 && innerHeight - viewport.height > 80;
       layer.style.maxHeight = typing ? Math.floor(viewport.height) + 'px' : '';
       root.classList.toggle('typing', typing);
     }
-    code.addEventListener('focus', fitKeyboard);
-    code.addEventListener('blur', fitKeyboard);
+    for (const field of fields) {
+      field.addEventListener('focus', fitKeyboard);
+      field.addEventListener('blur', fitKeyboard);
+    }
     viewport?.addEventListener('resize', fitKeyboard);
     const style = document.createElement('link');
     style.rel = 'stylesheet';
@@ -88,6 +90,9 @@ window.installThreeDutchTouch = async function (canvas, url, bridge) {
   }
   let lastSample = 0;
   let graphicsLost = false;
+  // A backgrounded PWA can still run its one-second timer and send packets.
+  // Tell the simulation when the controls are unavailable on a healthy link.
+  bridge.isAway = () => asleep || document.hidden || graphicsLost;
   // A suspended web view can skip every visibility event. Detect the gap
   // before Unity consumes stale input, even if its first frame beats our timer.
   // Do the same before a new finger lands so its first action survives.
