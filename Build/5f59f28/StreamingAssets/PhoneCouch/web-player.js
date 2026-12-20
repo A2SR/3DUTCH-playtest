@@ -70,7 +70,9 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
 
   function lobbyCommand(command, extra = {}) {
     if (!state || state.busy || pending.command) return;
+    if (command === 'create' || command === 'join') extra.nickname = $('racer-name').value;
     pending = {command, ...extra};
+    $('racer-name').blur();
     $('room-code').blur();
   }
   function creating(on) {
@@ -101,6 +103,68 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
     $('shared-rule').hidden = !shared;
     $('shared').disabled = !shared;
   };
+  function trials(open) {
+    $('web-entry').hidden = open;
+    $('trial-list').hidden = !open;
+    $('room-note').hidden = open;
+    $('web-lobby').scrollTop = 0;
+    (open ? $('back-trials') : $('show-trials')).focus({preventScroll:true});
+  }
+  $('show-trials').onclick = () => trials(true);
+  $('back-trials').onclick = () => trials(false);
+  let trialKey;
+  function updateTrials(next) {
+    const key = catalogKey + '/' + (next.trialBests || []).join(',') + '/' + next.busy;
+    if (trialKey === key) return;
+    trialKey = key;
+    $('trial-courses').replaceChildren(...(next.courses || []).map((item,index) => {
+      const row = document.createElement('button');
+      row.dataset.course = item.id;
+      row.disabled = next.busy;
+      const number = document.createElement('span');
+      number.textContent = String(index+1).padStart(2,'0');
+      const best = document.createElement('strong');
+      const time = next.trialBests?.[item.id];
+      best.textContent = time || 'Start';
+      row.classList.toggle('recorded',Boolean(time));
+      row.append(number, item.name, best);
+      row.onclick = () => lobbyCommand('trial',{courseId:item.id});
+      return row;
+    }));
+  }
+
+  function medals(open) {
+    $('web-entry').hidden = open;
+    $('medal-list').hidden = !open;
+    $('room-note').hidden = open;
+    (open ? $('back-medals') : $('show-medals')).focus({preventScroll:true});
+    $('web-lobby').scrollTop = 0;
+  }
+  $('show-medals').onclick = () => medals(true);
+  $('back-medals').onclick = () => medals(false);
+  let medalKey = '';
+  function updateMedals(next) {
+    const key = next.medals + '/' + catalogKey + '/' + (next.bests || []).join(',');
+    if (key === medalKey) return;
+    medalKey = key;
+    let count = 0;
+    $('medal-courses').replaceChildren(...(next.courses || []).map(course => {
+      const earned = Boolean(next.medals & (1 << course.id));
+      if (earned) count++;
+      const row = document.createElement('li');
+      row.classList.toggle('earned',earned);
+      row.textContent = course.name;
+      const status = document.createElement('span');
+      status.textContent = next.bests?.[course.id] || (earned ? 'Earned' : 'To finish');
+      row.append(status);
+      return row;
+    }));
+    $('show-medals').textContent = 'Medals ' + count + '/5';
+    $('medal-goal').textContent = count === 5 ? 'All five courses · Gold crown earned'
+      : count >= 3 ? 'Twin stripes · Gold crown at 5'
+      : count ? 'Rookie stripe · Twin stripes at 3'
+      : 'First finish unlocks the rookie stripe';
+  }
   $('new-room').onclick = () => creating(true);
   $('join-instead').onclick = () => creating(false);
   $('join-room').onsubmit = event => {
@@ -144,6 +208,8 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
       $('room-code').value = next.invite || '';
       inviteFilled = true;
     }
+    $('racer-name').hidden = inRoom;
+    $('racer-name').disabled = next.busy;
     $('web-room').hidden = !inRoom;
     $('start-room').hidden = !inRoom || !next.host;
     $('start-room').disabled = !inRoom || !next.host || !next.canStart || next.busy;
@@ -158,9 +224,23 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
       const line = next.count + ' of ' + next.capacity + ' players' +
         (next.shared ? '   ·   Build together' : '') + (next.replay ? '   ·   Replay race' : '');
       $('lineup').textContent = line;
+      const lineup = next.lineup || [];
+      const racers = $('room-racers');
+      const key = JSON.stringify(lineup);
+      if (racers.dataset.key !== key) {
+        racers.dataset.key = key;
+        racers.hidden = !lineup.some(Boolean);
+        racers.replaceChildren(...lineup.map((name,i) => {
+          const badge = document.createElement('span');
+          badge.textContent = 'P' + (i+1) + (name ? '  ' + name : '');
+          return badge;
+        }));
+      }
     } else {
       syncCatalog(next.courses || []);
-      if ($('web-entry').hidden && $('web-create').hidden) creating(false);
+      updateMedals(next);
+      updateTrials(next);
+      if ($('trial-list').hidden && $('medal-list').hidden && $('web-entry').hidden && $('web-create').hidden) creating(false);
       for (const field of ui.querySelectorAll('#web-entry button,#web-create button,#web-entry input,#web-create input'))
         field.disabled = next.busy;
       course.disabled = next.busy;
@@ -179,6 +259,7 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
       neutral(false);
       clear();
     }
+    if (menu && state?.trial && !next.code) trials(true);
     state = next;
     $('controller').hidden = menu;
     $('web-lobby').hidden = !menu;
@@ -191,6 +272,11 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
     const status = $('web-status');
     status.hidden = true;
     if (modal || next.paused || next.picker || next.signal || next.showReplayScore) return;
+    if (next.trial) {
+      status.hidden = next.phase === 'results';
+      status.textContent = next.trialBest;
+      return;
+    }
     const total = next.scores.length;
     if (next.practice) {
       status.hidden = false;
@@ -219,7 +305,7 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
     neutral(false);
     clear();
     // Keep the typed code and course, but dismiss a keyboard left behind on lock.
-    if (ui.activeElement === $('room-code')) $('room-code').blur();
+    if (ui.activeElement?.matches('#room-code,#racer-name')) ui.activeElement.blur();
   }
   return {read,show,input,updateHud,reset};
 };

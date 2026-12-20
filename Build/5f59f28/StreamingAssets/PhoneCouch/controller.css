@@ -177,6 +177,82 @@ header button svg {width:20px}
 .lobby-card h1 {font-size:clamp(21px,6.2dvh,30px);letter-spacing:-.035em;margin:1em 0 .65em}
 .lobby-card button,.lobby-card input {font-size:16px;border-radius:13px;min-height:46px}
 .lobby-card button {padding:9px 15px;white-space:nowrap}
+.entry-options {margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:4px}
+#show-medals {background:#ffce5914;border-color:#ffcf7055;color:#ffdb85;min-height:38px;font-size:14px;padding:7px 12px}
+.typing .entry-options,.lobby-card:has(#medal-list:not([hidden])) .racer-header {display:none}
+#medal-list h1,#trial-list h1 {margin:0}
+#show-trials {font-size:14px;min-height:40px;background:#213b4b;color:#bfefff;border-color:#7ecde659;padding:7px 12px}
+.lobby-card:has(#trial-list:not([hidden])) .racer-header {display:none}
+#trial-list .room-heading {margin:0}
+#trial-list p {margin:8px 0 12px;font-size:14px;color:#bed0df}
+#trial-courses {display:grid;gap:5px}
+#trial-courses button {
+  display:flex;align-items:center;gap:12px;font-size:15px;font-weight:700;min-height:44px;
+  background:#152c42ed;border-color:#ffffff21;padding:8px 12px
+}
+#trial-courses span {font-size:13px;color:#88c0d9;font-variant-numeric:tabular-nums}
+#trial-courses strong {margin-left:auto;font-size:13px;color:var(--accent);font-variant-numeric:tabular-nums}
+#trial-courses .recorded strong {color:#71e6ff}
+#trial-result {display:grid;gap:2px}
+#trial-result[hidden] {display:none}
+#trial-time {color:var(--player);font-size:clamp(32px,10dvh,54px);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+#trial-best {color:#d7f969;font-weight:700;font-size:15px}
+@media(max-height:360px) {
+  .lobby-card:has(#trial-list:not([hidden])) {padding:0}
+  #trial-list .room-heading button {min-height:38px;padding-block:4px}
+  #trial-list p {margin:3px 0 6px}
+  #trial-courses {gap:3px}
+  #trial-courses button {min-height:40px;padding-block:5px}
+}
+@media(max-width:380px) {
+  #show-trials,#show-medals {padding:5px 8px}
+  #new-room {font-size:14px}
+}
+#medal-goal {margin:6px 0 10px;font-size:15px;font-weight:700;color:#ffdc82}
+#medal-courses {margin:0;padding:0;list-style:none;display:grid;gap:5px}
+#medal-courses li {
+  display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:9px;
+  background:#152b42df;font-size:15px;font-weight:650
+}
+#medal-courses li::before {content:"";width:10px;height:10px;border:2px solid #8fa7bf;border-radius:50%}
+#medal-courses li.earned::before {background:#ffd36d;border-color:#ffe9b1;box-shadow:0 0 10px #ffbc4444}
+#medal-courses li span {margin-left:auto;font-size:13px;color:#abc0d6}
+#medal-courses li.earned span {color:#ffdc82}
+.medal-tip {font-size:13px;line-height:1.4;color:#c5d7e6;margin:11px 0 0}
+#medal-award {
+  position:absolute;bottom:calc(var(--floor) + 6px);left:var(--edge);pointer-events:none;
+  border:1px solid #e6bb6773;border-radius:14px;background:#142339ed;padding:11px 16px;color:#ffe097;
+  font-weight:800;font-size:15px;white-space:nowrap
+}
+.mirror #medal-award {right:var(--edge);left:auto}
+@media(max-height:350px),(max-width:610px) {
+  #medal-courses li {padding:5px 10px;font-size:14px}
+  #medal-award {font-size:13px;padding:10px 12px}
+  .medal-tip {margin-top:6px}
+  #new-room {font-size:14px;padding-right:0}
+}
+.racer-header {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.nickname {
+  min-width:0;border:1px solid #adcce44f;background:#122739db;border-radius:12px;
+  padding:10px 12px;font:inherit;font-size:16px;color:white;user-select:text;-webkit-user-select:text;touch-action:manipulation
+}
+.nickname::placeholder {color:#c2d2e3}
+.nickname:focus {outline:2px solid var(--accent,#d7f969)}
+#racer-name {width:44%;min-height:40px;font-weight:600}
+#lan-name {width:225px;text-align:center;margin-bottom:6px}
+.typing .racer-header:not(:focus-within) {display:none}
+.typing .racer-header:focus-within #racer-name {width:100%}
+#room-racers {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:-8px 0 12px}
+#room-racers span {font-size:14px;font-weight:700;color:#42ddff;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#room-racers span:nth-child(2) {color:#ffa071}
+#room-racers span:nth-child(3) {color:#b9f570}
+#room-racers span:nth-child(4) {color:#e59bff}
+@media(max-height:420px) {
+  .lobby-card:has(#web-room:not([hidden])) .racer-header {display:none}
+  .lobby-card:has(#web-create:not([hidden])) .racer-header {display:none}
+  .join-card {padding:8px;overflow:auto}
+  .join-card p {margin:2px}
+}
 .lobby-card .go {background:var(--accent);color:#132332;border-color:transparent;font-weight:800;flex:1}
 .course-row,.room-heading {display:flex;align-items:center;justify-content:space-between;gap:10px}
 .course-row {font-size:14px;font-weight:650}
@@ -270,11 +346,14 @@ header button svg {width:20px}
 #distance-fill {display:block;background:var(--player);height:100%;border-radius:4px;transition:width .14s linear}
 #checkpoint {position:absolute;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:10px;height:10px;border:2px solid white;background:#173045}
 #checkpoint.saved {background:var(--player)}
+#trial-marker {position:absolute;top:50%;transform:translate(-50%,-50%);height:15px;width:6px;border:1px solid #182036;border-radius:4px;background:#ffa071}
+.touch-body #summary:has(#trial-result:not([hidden])) {left:max(5vw,var(--edge));right:auto;width:min(44vw,400px)}
+#summary:has(#trial-result:not([hidden])) .caption {gap:4px}
 .flag {width:16px;height:12px;background:repeating-conic-gradient(white 0 25%,transparent 0 50%) 0 0/8px 8px}
 .touch-body[data-phase="results"] .caption {top:max(calc(var(--top) + 47px),15%);padding:7px 18px;max-width:78%}
 .touch-body[data-phase="results"] .caption strong {font-size:20px}
 #summary {display:contents}
-#summary:has(#results-board:not([hidden])) {
+#summary:has(#results-board:not([hidden])),#summary:has(#trial-result:not([hidden])) {
   position:absolute;inset:calc(var(--top) + 44px) 0 calc(var(--floor) + 58px);
   margin:auto;display:grid;gap:12px;text-align:center;
   width:min(520px,84vw);height:fit-content;padding:15px 20px;
@@ -298,6 +377,7 @@ header button svg {width:20px}
 #scores button:disabled {opacity:1}
 #scores button[aria-pressed=true] {background:#ffffff14;border-color:var(--seat);box-shadow:inset 0 0 0 1px var(--seat)}
 #scores span {font-size:14px;color:var(--seat);font-weight:800}
+#scores .racer-label {min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #scores strong {font-size:24px;color:#fff;font-variant-numeric:tabular-nums}
 #scores small {grid-column:1 / -1;font-size:12px;color:#d7e6f4;white-space:nowrap}
 #scores .finish-time {grid-column:1 / -1;margin-top:3px;color:var(--seat);font-size:13px;font-variant-numeric:tabular-nums}
