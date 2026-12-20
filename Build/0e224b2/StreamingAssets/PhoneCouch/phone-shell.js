@@ -25,15 +25,17 @@ window.installThreeDutchTouch = async function (canvas, url, bridge) {
     ui.append(root);
     // On iOS the keyboard can change just the visual viewport. Keep Join
     // reachable and restore the whole touch surface even after a screen lock.
-    const code = ui.getElementById('room-code');
+    const fields = [ui.getElementById('room-code'),ui.getElementById('racer-name')];
     const viewport = window.visualViewport;
     function fitKeyboard() {
-      const typing = ui.activeElement === code && viewport?.scale === 1 && innerHeight - viewport.height > 80;
+      const typing = fields.includes(ui.activeElement) && viewport?.scale === 1 && innerHeight - viewport.height > 80;
       layer.style.maxHeight = typing ? Math.floor(viewport.height) + 'px' : '';
       root.classList.toggle('typing', typing);
     }
-    code.addEventListener('focus', fitKeyboard);
-    code.addEventListener('blur', fitKeyboard);
+    for (const field of fields) {
+      field.addEventListener('focus', fitKeyboard);
+      field.addEventListener('blur', fitKeyboard);
+    }
     viewport?.addEventListener('resize', fitKeyboard);
     const style = document.createElement('link');
     style.rel = 'stylesheet';

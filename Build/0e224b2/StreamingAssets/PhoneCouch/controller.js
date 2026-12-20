@@ -8,6 +8,17 @@
   const embedded = !!inline || window !== parent && new URLSearchParams(location.search).get('player') === '1';
   const room = location.hash.slice(1);
   const storageKey = '3dutch.phone.' + room;
+  const nickname = $(embedded ? 'racer-name' : 'lan-name');
+  const nameKey = '3dutch.racing-name';
+  try { nickname.value = localStorage.getItem(nameKey) || ''; } catch (_) {}
+  nickname.oninput = () => {
+    if (nickname.value.match(/[^a-zA-Z0-9À-ÖØ-öø-ÿ _'-]/))
+      nickname.value = nickname.value.replace(/[^a-zA-Z0-9À-ÖØ-öø-ÿ _'-]/g,'');
+    try { localStorage.setItem(nameKey,nickname.value); } catch (_) {}
+  };
+  nickname.onkeydown = event => {
+    if (event.key === 'Enter') { event.preventDefault(); nickname.blur(); }
+  };
   let session, control, video, state, sequence = 0, stopped = false, joining = false, reconnectTimer;
   let held = 0, move = {x:0,y:0}, look = {x:0,y:0}, height = 0, camera = false, stickPointer = null, viewPointer = null;
   let lastPoint, lastVideo = 0, selectedGroup = '', choiceKey = '', categoryKey = '', wakeLock;
@@ -97,7 +108,7 @@
     try {
       if (!session) { try { session = JSON.parse(localStorage.getItem(storageKey)); } catch (_) {} }
       const response = await fetch('/join', {method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({room,resume:session?.id ?? '',key:session?.key ?? ''})});
+        body:JSON.stringify({room,nickname:nickname.value,resume:session?.id ?? '',key:session?.key ?? ''})});
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not join. Try again.');
       session = result;
@@ -176,12 +187,14 @@
 
     const results = visible && state.phase === 'results' && !state.highlight;
     $('results-board').hidden = !results;
+    $('medal-award').hidden = !results || !state.medal;
+    if (results && state.medal) $('medal-award').textContent = state.medal;
     if (!results) {
       if (state.phase !== 'results') lastScores = '';
       return;
     }
     const detailed = state.earned?.length === state.scores.length && state.breakdown?.length === state.scores.length;
-    const key = JSON.stringify([state.player,state.round,state.scores,state.earned,state.breakdown,state.finishTimes,state.recap,state.trapDetails]);
+    const key = JSON.stringify([state.player,state.round,state.scores,state.earned,state.breakdown,state.finishTimes,state.recap,state.trapDetails,state.names]);
     if (key === lastScores) return;
     lastScores = key;
     const recap = text => {
@@ -189,12 +202,13 @@
       $('recap').hidden = !text;
     };
     recap(state.recap);
+    const racerLabel = player => player === state.player ? 'You' : state.names?.[player-1] || 'P' + player;
     const standings = state.scores.map((points,i)=>({points,player:i+1})).sort((a,b)=>b.points-a.points);
     let inspecting = 0;
     const select = (player, tapped = false) => {
       for (const tile of $('scores').children)
         tile.setAttribute('aria-pressed',String(Number(tile.dataset.player) === player));
-      const name = player === state.player ? 'You' : 'P' + player;
+      const name = racerLabel(player);
       $('breakdown').textContent = name + '  ·  ' + state.breakdown[player-1];
       inspecting = tapped && inspecting !== player ? player : 0;
       const detail = state.trapDetails?.[inspecting-1];
@@ -208,7 +222,11 @@
       tile.dataset.player = player;
       tile.classList.toggle('mine',player === state.player);
       const label = document.createElement('span');
-      label.textContent = player === state.player ? 'You' : 'P' + player;
+      label.textContent = racerLabel(player);
+      if (state.names?.[player-1]) {
+        tile.title = 'P' + player + ' · ' + state.names[player-1];
+        label.className = 'racer-label';
+      }
       const total = document.createElement('strong');
       total.textContent = points;
       tile.append(label,total);
@@ -268,7 +286,9 @@
     }
     $('round').textContent = state.round > 0 ? 'Round ' + state.round : '';
     const seconds = Math.ceil(state.seconds);
-    $('clock').textContent = state.phase === 'countdown' ? Math.max(1, seconds)
+    $('clock').textContent = state.phase === 'results' && state.finalRound && !state.highlight && state.primary === 'Vote now'
+      ? 'Vote in ' + Math.max(1,seconds) + 's'
+      : state.phase === 'countdown' ? Math.max(1, seconds)
       : seconds > 0 && (race || ['draft','coursevote','buildreveal'].includes(state.phase) || (state.shared && state.phase === 'placement')) ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0') : '';
     $('title').textContent = camera ? 'Free camera' : state.title || '';
     $('hint').textContent = camera ? 'Drag to look. Tap Focus to return.' : state.hint || '';
