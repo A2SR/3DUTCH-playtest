@@ -179,11 +179,33 @@ header button svg {width:20px}
 .lobby-card button {padding:9px 15px;white-space:nowrap}
 .entry-options {margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:4px}
 #show-medals {background:#ffce5914;border-color:#ffcf7055;color:#ffdb85;min-height:38px;font-size:14px;padding:7px 12px}
-.typing .entry-options,.lobby-card:has(#medal-list:not([hidden])) .racer-header {display:none}
+.solo-picks {display:grid;grid-template-columns:1.24fr 1fr;gap:8px;margin-top:9px}
+.solo-picks button {display:flex;align-items:center;text-align:left;gap:8px;min-width:0;padding:9px 10px;font-size:15px}
+.solo-picks svg {width:26px;flex:none}
+.solo-picks small {display:block;margin-top:3px;white-space:normal;font-size:11px;font-weight:550;color:#e2e9eb}
+#daily-dash {background:linear-gradient(110deg,#403425,#272b35);color:#ffdb84;border:1px solid #ffce5966}
+#show-builder {background:linear-gradient(110deg,#123a39,#152c39);color:#70f4d1;border:1px solid #54ebbc60}
+.solo-picks button:active {filter:brightness(1.35)}
+#finish.race-board {background:#d7f969;color:#132112;border:2px solid #142638;font-weight:850;min-width:80px}
+#finish.race-board:active {background:#ecffb7}
+#finish.race-board:disabled {opacity:1;background:#263447;color:#99a8bc;border-color:#40546c}
+@media(max-width:610px) {
+  .solo-picks button {font-size:14px;padding-inline:7px;gap:6px}
+  .solo-picks svg {width:21px}
+  #trial-title {font-size:19px}
+}
+@media (max-height:360px) {
+  #web-entry h1 {margin:.45em 0}
+  .solo-picks {margin-top:4px}
+  .solo-picks button {padding-block:5px}
+  .lobby-card:has(#web-entry:not([hidden])) {padding-block:3px}
+}
+.typing .solo-picks,.typing .entry-options,.lobby-card:has(#medal-list:not([hidden])) .racer-header {display:none}
 #medal-list h1,#trial-list h1 {margin:0}
 #show-trials {font-size:14px;min-height:40px;background:#213b4b;color:#bfefff;border-color:#7ecde659;padding:7px 12px}
 .lobby-card:has(#trial-list:not([hidden])) .racer-header {display:none}
 #trial-list .room-heading {margin:0}
+#trial-list #ghost-links {margin-left:auto;color:#80e9ff;font-size:14px;padding-inline:10px}
 #trial-list p {margin:8px 0 12px;font-size:14px;color:#bed0df}
 #trial-courses {display:grid;gap:5px}
 #trial-courses button {
@@ -299,6 +321,7 @@ header button svg {width:20px}
 #room-note {font-size:14px;min-height:1.4em;line-height:1.4;color:#c5d7e6;margin:9px 0 0}
 .busy #room-note {color:var(--accent)}
 #web-status,#next-racer,#past-runs {position:absolute;background:var(--panel);border-radius:12px;min-height:40px;padding:9px 14px;font-size:14px;font-weight:700}
+#web-status.daily {color:#ffdb84;font-variant-numeric:tabular-nums}
 #web-status {left:var(--edge);top:calc(var(--top) + 48px);min-height:0;padding:5px 12px}
 #replay-score {
   position:absolute;left:var(--edge);top:calc(var(--top) + 48px);
