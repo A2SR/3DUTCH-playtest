@@ -1,5 +1,5 @@
 // A browser-native share action needs to run inside the original click.
-// Unity supplies only a course label, a finish time and the compressed track.
+// Unity validates the course and motion data. The dialog receives display labels and an opaque code.
 window.installGhostChallenge = function (game, url, bridge) {
   'use strict';
   const root = document.createElement('div');
@@ -36,6 +36,7 @@ window.installGhostChallenge = function (game, url, bridge) {
             </g>
           </svg>
         </div>
+        <div id="piece-list" aria-label="Added pieces" hidden></div>
         <p id="explainer"></p>
         <input aria-label="Challenge link" readonly hidden>
         <form hidden>
@@ -113,19 +114,36 @@ window.installGhostChallenge = function (game, url, bridge) {
     }
     game.focus({preventScroll:true});
   }
+  function showPieces(pieces) {
+    const list = $('#piece-list');
+    list.hidden = !pieces;
+    list.replaceChildren();
+    if (!pieces) return;
+    const totals = new Map();
+    for (const name of pieces.split('|')) totals.set(name, (totals.get(name) || 0) + 1);
+    const labels = Array.from(totals, ([name,n])=>n > 1 ? name+' ×'+n : name);
+    if (labels.length > 3) labels.splice(2,labels.length-2,'+'+(labels.length-2)+' more');
+    for (const text of labels) {
+      const chip = document.createElement('span');
+      chip.textContent = text;
+      list.append(chip);
+    }
+  }
   function open() {
-    const {mode,course,time,code} = bridge.state;
+    const {mode,course,time,code,pieces} = bridge.state;
+    showPieces(pieces);
     const sending = mode === 'share', invalid = mode === 'invalid', links = mode === 'links';
     bridge.action = 1;
     $('form').hidden = !links;
     $('#import').value = '';
     $('#recent').hidden = true;
     if (links) loadRecent();
-    $('#event').textContent = sending ? 'Challenge a friend' : 'Ghost Challenge';
+    $('#event').textContent = pieces ? 'Build & Race' : sending ? 'Challenge a friend' : 'Ghost Challenge';
     $('#headline').textContent = links ? 'Race a friend’s run' : invalid ? 'Can’t open this ghost' : course;
     $('#time').textContent = time;
     $('#explainer').textContent = links ? (recent ? 'Paste a new link or try your last challenge again.' : 'Paste the link your friend sent to preview the course and time.') :
       invalid ? 'The link is incomplete or belongs to a different version. Ask for a fresh link or start your own run.' :
+      pieces ? (sending ? 'Share this layout and your finish time.' : 'Beat the orange ghost on your friend’s course.') :
       sending ? 'Send this run to a friend. They can race your ghost whenever they like.' :
       'Beat the orange ghost. Your own best stays on this device. No room needed.';
     $('#target svg').toggleAttribute('hidden',invalid || links);
@@ -134,7 +152,8 @@ window.installGhostChallenge = function (game, url, bridge) {
     $('#copy').classList.toggle('primary',$('#share').hidden);
     $('#accept').hidden = sending || links;
     $('#accept').textContent = invalid ? 'Close' : 'Race ghost';
-    $('#note').textContent = sending ? 'Only the course, time and route are shared.' :
+    $('#note').textContent = pieces ? (sending ? 'Includes your pieces and ghost. No player names.' : 'Your own build stays saved. No room needed.') :
+      sending ? 'Only the course, time and route are shared.' :
       links ? (recent ? 'Last challenge on this device' : 'Your last accepted challenge will appear here.') :
       invalid ? '' : 'Solo race  ·  2 minute limit';
     field.hidden = true;

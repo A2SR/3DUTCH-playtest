@@ -103,19 +103,28 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
     $('shared-rule').hidden = !shared;
     $('shared').disabled = !shared;
   };
-  function trials(open) {
+  let building = false;
+  function trials(open, build = false) {
+    const previous = building;
+    building = open && build;
+    $('trial-title').textContent = building ? 'Build & Race' : 'Time Trial';
+    $('trial-help').textContent = building ? 'Place traps, finish, then share your course.' : 'Solo · Race your best ghost on a fixed course.';
+    if (open && state?.phase === 'webmenu') updateTrials(state);
     $('web-entry').hidden = open;
     $('trial-list').hidden = !open;
     $('room-note').hidden = open;
     $('web-lobby').scrollTop = 0;
-    (open ? $('back-trials') : $('show-trials')).focus({preventScroll:true});
+    (open ? $('back-trials') : $(previous ? 'show-builder' : 'show-trials')).focus({preventScroll:true});
   }
+  $('daily-dash').onclick = () => lobbyCommand('daily');
+  $('show-builder').onclick = () => trials(true,true);
   $('show-trials').onclick = () => trials(true);
   $('ghost-links').onclick = () => lobbyCommand('ghosts');
   $('back-trials').onclick = () => trials(false);
   let trialKey;
   function updateTrials(next) {
-    const key = catalogKey + '/' + (next.trialBests || []).join(',') + '/' + next.busy;
+    const labels = building ? next.drafts : next.trialBests;
+    const key = catalogKey + '/' + building + '/' + (labels || []).join(',') + '/' + next.busy;
     if (trialKey === key) return;
     trialKey = key;
     $('ghost-links').disabled = next.busy;
@@ -126,11 +135,11 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
       const number = document.createElement('span');
       number.textContent = String(index+1).padStart(2,'0');
       const best = document.createElement('strong');
-      const time = next.trialBests?.[item.id];
-      best.textContent = time || 'Start';
-      row.classList.toggle('recorded',Boolean(time));
+      const label = labels?.[item.id];
+      best.textContent = label || (building ? 'Build' : 'Start');
+      row.classList.toggle('recorded',Boolean(label));
       row.append(number, item.name, best);
-      row.onclick = () => lobbyCommand('trial',{courseId:item.id});
+      row.onclick = () => lobbyCommand(building ? 'buildRace' : 'trial',{courseId:item.id});
       return row;
     }));
   }
@@ -205,6 +214,8 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
   };
 
   function lobby(next) {
+    if (next.dailyDetail && $('daily-detail').textContent !== next.dailyDetail)
+      $('daily-detail').textContent = next.dailyDetail;
     const inRoom = Boolean(next.code);
     if (!inviteFilled) {
       $('room-code').value = next.invite || '';
@@ -261,7 +272,7 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
       neutral(false);
       clear();
     }
-    if (menu && state?.trial && !next.code) trials(true);
+    if (menu && state?.trial && !next.code) trials(!state.daily, state.buildRace);
     state = next;
     $('controller').hidden = menu;
     $('web-lobby').hidden = !menu;
@@ -272,9 +283,10 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
 
   function updateHud(next, modal) {
     const status = $('web-status');
+    status.classList.toggle('daily', Boolean(next.daily));
     status.hidden = true;
     if (modal || next.paused || next.picker || next.signal || next.showReplayScore) return;
-    if (next.trial) {
+    if (next.trial && next.phase !== 'placement') {
       status.hidden = next.phase === 'results';
       status.textContent = next.trialBest;
       return;

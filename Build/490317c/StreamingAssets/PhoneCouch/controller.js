@@ -58,6 +58,7 @@
     if (!suppressNextPulse && state?.phase === 'race' && next.round === state.round && next.player === state.player) {
       if (next.impacts > state.impacts) vibrate([65, 24, 32]);
       else if (next.checkpointSaved && !state.checkpointSaved) vibrate([18, 48, 18]);
+      else if (next.daily && state.daily && next.rings > state.rings) vibrate([12, 22, 26]);
     }
     suppressNextPulse = false;
   }
@@ -283,7 +284,7 @@
     body.dataset.phase = state.phase;
     body.dataset.paused = String(state.paused);
     root.style.setProperty('--player', state.color || '#d7f969');
-    $('player').textContent = state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : state.practice ? 'Practice' : 'P' + state.player;
+    $('player').textContent = state.buildRace ? 'Build & Race' : state.daily ? 'Daily Dash' : state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : state.practice ? 'Practice' : 'P' + state.player;
     $('menu-button').textContent = state.practice ? 'Back to room' : 'Menu';
     $('signal').hidden = !state.signal || state.paused || modalOpen();
     if (state.signal && $('signal-title').textContent !== state.signal) {
@@ -309,9 +310,14 @@
     $('arrows').hidden = !tools || camera;
     $('build-tools').hidden = !tools;
     $('finish').hidden = camera;
+    const designing = state.buildRace && state.phase === 'placement';
+    $('finish').textContent = designing ? 'Race' : 'End turn';
+    $('finish').classList.toggle('race-board', Boolean(designing));
+    $('finish').disabled = Boolean(designing && !state.placed);
     ui.querySelector('[data-action="Rotate"]').hidden = !state.canRotate || camera;
     ui.querySelector('[data-action="Undo"]').hidden = !state.canUndo || camera;
-    ui.querySelector('[data-action="SnapHeight"]').hidden = camera;
+    ui.querySelector('[data-action="SnapHeight"]').hidden = camera || state.pickup;
+    $('altitude').hidden = !camera && !!state.pickup;
     $('height').textContent = camera ? 'Fly' : Number(state.height || 0).toFixed(2) + ' m';
     $('camera').classList.toggle('on',camera);
     $('camera').textContent = camera ? 'Stop flying' : 'Fly';
@@ -344,7 +350,7 @@
     sheet.hidden = !visible;
     if (!visible) return;
     const items = state.paused ? (state.menu || []).map((label,id) => ({id,label})) : (state.options || []);
-    $('choices-title').textContent = state.paused ? state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : 'Match menu' : state.picker ? 'Choose a piece' : state.phase === 'coursevote' ? state.title : 'Choose a section';
+    $('choices-title').textContent = state.paused ? state.buildRace ? 'Build & Race' : state.daily ? 'Daily Dash' : state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : 'Match menu' : state.picker ? 'Choose a piece' : state.phase === 'coursevote' ? state.title : 'Choose a section';
     $('back').hidden = state.paused || !state.picker;
     $('recent').hidden = state.paused || !state.picker || !state.recent;
     $('recent').textContent = state.recent ? 'Last · ' + state.recent : '';
@@ -559,7 +565,10 @@
   };
   $('layout').onclick = () => panel('preferences');
   $('close-layout').onclick = $('cancel-pass').onclick = () => panel(null);
-  $('finish').onclick = () => panel('pass-dialog');
+  $('finish').onclick = () => {
+    if (state.buildRace) send({actions:actions.Pass});
+    else panel('pass-dialog');
+  };
   $('back').onclick = () => send({actions:actions.Back});
   $('recent').onclick = () => send({actions:actions.Rotate});
   $('favorite').onclick = () => send({actions:actions.Undo});
