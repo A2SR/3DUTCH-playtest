@@ -177,10 +177,38 @@ header button svg {width:20px}
 .lobby-card h1 {font-size:clamp(21px,6.2dvh,30px);letter-spacing:-.035em;margin:1em 0 .65em}
 .lobby-card button,.lobby-card input {font-size:16px;border-radius:13px;min-height:46px}
 .lobby-card button {padding:9px 15px;white-space:nowrap}
-.entry-options {display:flex;align-items:center;justify-content:space-between;gap:4px}
+.entry-options {margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:4px}
 #show-medals {background:#ffce5914;border-color:#ffcf7055;color:#ffdb85;min-height:38px;font-size:14px;padding:7px 12px}
 .typing .entry-options,.lobby-card:has(#medal-list:not([hidden])) .racer-header {display:none}
-#medal-list h1 {margin:0}
+#medal-list h1,#trial-list h1 {margin:0}
+#show-trials {font-size:14px;min-height:40px;background:#213b4b;color:#bfefff;border-color:#7ecde659;padding:7px 12px}
+.lobby-card:has(#trial-list:not([hidden])) .racer-header {display:none}
+#trial-list .room-heading {margin:0}
+#trial-list #ghost-links {margin-left:auto;color:#80e9ff;font-size:14px;padding-inline:10px}
+#trial-list p {margin:8px 0 12px;font-size:14px;color:#bed0df}
+#trial-courses {display:grid;gap:5px}
+#trial-courses button {
+  display:flex;align-items:center;gap:12px;font-size:15px;font-weight:700;min-height:44px;
+  background:#152c42ed;border-color:#ffffff21;padding:8px 12px
+}
+#trial-courses span {font-size:13px;color:#88c0d9;font-variant-numeric:tabular-nums}
+#trial-courses strong {margin-left:auto;font-size:13px;color:var(--accent);font-variant-numeric:tabular-nums}
+#trial-courses .recorded strong {color:#71e6ff}
+#trial-result {display:grid;gap:2px}
+#trial-result[hidden] {display:none}
+#trial-time {color:var(--player);font-size:clamp(32px,10dvh,54px);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+#trial-best {color:#d7f969;font-weight:700;font-size:15px}
+@media(max-height:360px) {
+  .lobby-card:has(#trial-list:not([hidden])) {padding:0}
+  #trial-list .room-heading button {min-height:38px;padding-block:4px}
+  #trial-list p {margin:3px 0 6px}
+  #trial-courses {gap:3px}
+  #trial-courses button {min-height:40px;padding-block:5px}
+}
+@media(max-width:380px) {
+  #show-trials,#show-medals {padding:5px 8px}
+  #new-room {font-size:14px}
+}
 #medal-goal {margin:6px 0 10px;font-size:15px;font-weight:700;color:#ffdc82}
 #medal-courses {margin:0;padding:0;list-style:none;display:grid;gap:5px}
 #medal-courses li {
@@ -319,11 +347,14 @@ header button svg {width:20px}
 #distance-fill {display:block;background:var(--player);height:100%;border-radius:4px;transition:width .14s linear}
 #checkpoint {position:absolute;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:10px;height:10px;border:2px solid white;background:#173045}
 #checkpoint.saved {background:var(--player)}
+#trial-marker {position:absolute;top:50%;transform:translate(-50%,-50%);height:15px;width:6px;border:1px solid #182036;border-radius:4px;background:#ffa071}
+.touch-body #summary:has(#trial-result:not([hidden])) {left:max(5vw,var(--edge));right:auto;width:min(44vw,400px)}
+#summary:has(#trial-result:not([hidden])) .caption {gap:4px}
 .flag {width:16px;height:12px;background:repeating-conic-gradient(white 0 25%,transparent 0 50%) 0 0/8px 8px}
 .touch-body[data-phase="results"] .caption {top:max(calc(var(--top) + 47px),15%);padding:7px 18px;max-width:78%}
 .touch-body[data-phase="results"] .caption strong {font-size:20px}
 #summary {display:contents}
-#summary:has(#results-board:not([hidden])) {
+#summary:has(#results-board:not([hidden])),#summary:has(#trial-result:not([hidden])) {
   position:absolute;inset:calc(var(--top) + 44px) 0 calc(var(--floor) + 58px);
   margin:auto;display:grid;gap:12px;text-align:center;
   width:min(520px,84vw);height:fit-content;padding:15px 20px;

@@ -97,7 +97,7 @@
       </div>
     </div>
     <footer>
-      <div><strong>3DUTCH</strong> <span>Playtest · 5f59f28</span></div>
+      <div><strong>3DUTCH</strong> <span>Playtest · d954ee7</span></div>
       <div class="buttons">
       <button id="guide-button" aria-haspopup="dialog">How to play</button>
       <button id="fullscreen" hidden><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 7V2h5m4 0h5v5m0 4v5h-5m-4 0H2v-5"/></svg>Fullscreen</button>
@@ -105,7 +105,7 @@
     </footer>
     <dialog id="guide" aria-labelledby="guide-title">
       <header><h2 id="guide-title">How to play</h2><button id="close-guide">Done</button></header>
-      <p>With friends, build a route and race it. Your pieces stay for the next round. Playing solo? Choose <strong>Time Trial</strong> to race your best ghost.</p>
+      <p>Build a route with friends and race it. Your pieces stay for the next round. Playing solo? Finish a <strong>Time Trial</strong> and choose <strong>Challenge a friend</strong> to send your ghost.</p>
       <nav aria-label="Choose controls">
         <button aria-pressed="true">Keyboard</button><button aria-pressed="false">Player 2</button>
         <button aria-pressed="false">Gamepad</button><button aria-pressed="false">Phone</button>
@@ -135,7 +135,8 @@
       window.addEventListener('pageshow',keyboardSpace);
       document.addEventListener('visibilitychange',keyboardSpace);
     }
-    byId('hint').textContent = location.hash.startsWith('#room=') ? 'Your room code will be filled in for you.' :
+    byId('hint').textContent = location.hash.startsWith('#ghost=') ? 'Ghost Challenge · Preview the time, then race the orange ghost.' :
+      location.hash.startsWith('#room=') ? 'Your room code will be filled in for you.' :
       mobile ? 'Turn sideways to play. Choose Time Trial to race solo.' : 'Race with friends or press T in Couch play to try a course solo.';
     const guide = byId('guide');
     const layouts = [...guide.querySelectorAll('nav button')];
@@ -158,10 +159,10 @@
         return [term,key];
       }));
       byId('tip').textContent = [
-        'In Play with friends, pick one of five courses and create a room. Share the invite. Only the person who created the room can start.',
+        'Only the host starts an online room. In Couch play, press T to start a Time Trial or G to paste a ghost link.',
         'Use this layout when sharing one keyboard in Couch play. Each online player uses the first keyboard layout.',
         'Use the right stick to look around. Hold the left trigger while building to fly the camera.',
-        'Open an invite and tap Join room, or choose Host a game instead to pick a course. Only the host sees Start game.'
+        'Open an invite and tap Join room. Only the host can start. To race a shared run, paste the link under Time Trial → Ghost links.'
       ][index];
     }
     layouts.forEach((button,i) => button.onclick=()=>controls(i));
@@ -171,7 +172,7 @@
     guide.onclose = () => canvas.focus();
     // Leave keyboard navigation inside the guide, including Escape to close it.
     window.addEventListener('keydown',event => { if(guide.open) event.stopImmediatePropagation(); },true);
-    const buildUrl = 'Build/5f59f28';
+    const buildUrl = 'Build/d954ee7';
     const prefix = buildUrl + '/3DUTCH';
     function fail(message) {
       byId('reason').textContent = message;
@@ -204,7 +205,7 @@
     // Pages serves binary files without Content-Encoding. Stream the two large
     // transfers through the browser's native gzip decoder, with the original
     // Unity files as fallback. Keep no session or invite data in these URLs.
-    const packed = {".data":{"size":5517622,"expanded":14829916},".wasm":{"size":14348012,"expanded":49465526}};
+    const packed = {".data":{"size":5520687,"expanded":14836388},".wasm":{"size":14324742,"expanded":49502147}};
     const resources = [];
     let assetProgress = 0;
     async function getGameFiles() {

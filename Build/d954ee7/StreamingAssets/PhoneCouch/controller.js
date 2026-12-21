@@ -182,10 +182,18 @@
       $('distance-fill').style.width = percent + '%';
       $('checkpoint').style.left = (100 * state.checkpoint) + '%';
       $('checkpoint').hidden = !!state.practice;
+      $('trial-marker').hidden = !state.trial || !(state.ghostProgress >= 0);
+      if (!$('trial-marker').hidden) $('trial-marker').style.left = (100 * state.ghostProgress) + '%';
       $('checkpoint').classList.toggle('saved',state.checkpointSaved);
     }
 
-    const results = visible && state.phase === 'results' && !state.highlight;
+    const soloResult = visible && state.phase === 'results' && state.trial;
+    $('trial-result').hidden = !soloResult;
+    if (soloResult) {
+      $('trial-time').textContent = state.trialTime;
+      $('trial-best').textContent = state.trialBest;
+    }
+    const results = visible && state.phase === 'results' && !state.highlight && !state.trial;
     $('results-board').hidden = !results;
     $('medal-award').hidden = !results || !state.medal;
     if (results && state.medal) $('medal-award').textContent = state.medal;
@@ -275,7 +283,7 @@
     body.dataset.phase = state.phase;
     body.dataset.paused = String(state.paused);
     root.style.setProperty('--player', state.color || '#d7f969');
-    $('player').textContent = state.practice ? 'Practice' : 'P' + state.player;
+    $('player').textContent = state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : state.practice ? 'Practice' : 'P' + state.player;
     $('menu-button').textContent = state.practice ? 'Back to room' : 'Menu';
     $('signal').hidden = !state.signal || state.paused || modalOpen();
     if (state.signal && $('signal-title').textContent !== state.signal) {
@@ -286,7 +294,7 @@
     }
     $('round').textContent = state.round > 0 ? 'Round ' + state.round : '';
     const seconds = Math.ceil(state.seconds);
-    $('clock').textContent = state.phase === 'results' && state.finalRound && !state.highlight && state.primary === 'Vote now'
+    $('clock').textContent = state.trial && race ? state.trialTime : state.phase === 'results' && state.finalRound && !state.highlight && state.primary === 'Vote now'
       ? 'Vote in ' + Math.max(1,seconds) + 's'
       : state.phase === 'countdown' ? Math.max(1, seconds)
       : seconds > 0 && (race || ['draft','coursevote','buildreveal'].includes(state.phase) || (state.shared && state.phase === 'placement')) ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0') : '';
@@ -308,7 +316,7 @@
     $('camera').classList.toggle('on',camera);
     $('camera').textContent = camera ? 'Stop flying' : 'Fly';
     $('menu-button').disabled = state.phase === 'lobby' || state.paused;
-    $('react').hidden = !race || state.practice || state.paused || !!state.signal || modalOpen();
+    $('react').hidden = !race || state.trial || state.practice || state.paused || !!state.signal || modalOpen();
     renderFeedback(race, tools, seconds);
     // Replay points are already part of the total. Keep this player's counts
     // on screen even when their camera follows someone else.
@@ -336,7 +344,7 @@
     sheet.hidden = !visible;
     if (!visible) return;
     const items = state.paused ? (state.menu || []).map((label,id) => ({id,label})) : (state.options || []);
-    $('choices-title').textContent = state.paused ? 'Match menu' : state.picker ? 'Choose a piece' : state.phase === 'coursevote' ? state.title : 'Choose a section';
+    $('choices-title').textContent = state.paused ? state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : 'Match menu' : state.picker ? 'Choose a piece' : state.phase === 'coursevote' ? state.title : 'Choose a section';
     $('back').hidden = state.paused || !state.picker;
     $('recent').hidden = state.paused || !state.picker || !state.recent;
     $('recent').textContent = state.recent ? 'Last · ' + state.recent : '';

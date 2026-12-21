@@ -38,10 +38,16 @@
           </div>
         </form>
         <div class="entry-options">
-          <button class="text-link" id="new-room">Host a game instead</button>
+          <button class="text-link" id="new-room">Host room</button>
+          <button id="show-trials" aria-controls="trial-list">Time Trial</button>
           <button id="show-medals" aria-controls="medal-list">Medals 0/5</button>
         </div>
       </div>
+      <section id="trial-list" aria-label="Solo time trials" hidden>
+        <div class="room-heading"><h1>Time Trial</h1><button id="ghost-links">Ghost links</button><button id="back-trials">Back</button></div>
+        <p>Solo · Race your best ghost on a fixed course.</p>
+        <div id="trial-courses"></div>
+      </section>
       <section id="medal-list" aria-label="Course medals" hidden>
         <div class="room-heading"><h1>Course medals</h1><button id="back-medals">Back</button></div>
         <p id="medal-goal"></p>
@@ -92,6 +98,9 @@
     </header>
     <div id="summary">
       <div class="caption"><strong id="title"></strong><span id="hint"></span></div>
+      <section id="trial-result" hidden aria-label="Run time">
+        <strong id="trial-time"></strong><span id="trial-best"></span>
+      </section>
       <section id="results-board" hidden aria-label="Standings">
         <div id="scores" role="group" aria-label="Select a player to see their points"></div>
         <div id="breakdown" role="status" hidden></div>
@@ -135,7 +144,7 @@
       <span id="replay-possible"></span>
     </div>
     <div id="distance" role="progressbar" aria-label="Course progress" hidden>
-      <div class="rail"><span id="distance-fill"></span><i id="checkpoint"></i></div>
+      <div class="rail"><span id="distance-fill"></span><i id="checkpoint"></i><i id="trial-marker" hidden></i></div>
       <span class="flag"></span>
     </div>
     <button id="next-racer" hidden>Next racer</button>
