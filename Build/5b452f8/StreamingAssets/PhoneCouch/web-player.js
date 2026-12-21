@@ -103,6 +103,39 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
     $('shared-rule').hidden = !shared;
     $('shared').disabled = !shared;
   };
+  function trials(open) {
+    $('web-entry').hidden = open;
+    $('trial-list').hidden = !open;
+    $('room-note').hidden = open;
+    $('web-lobby').scrollTop = 0;
+    (open ? $('back-trials') : $('show-trials')).focus({preventScroll:true});
+  }
+  $('daily-dash').onclick = () => lobbyCommand('daily');
+  $('show-trials').onclick = () => trials(true);
+  $('ghost-links').onclick = () => lobbyCommand('ghosts');
+  $('back-trials').onclick = () => trials(false);
+  let trialKey;
+  function updateTrials(next) {
+    const key = catalogKey + '/' + (next.trialBests || []).join(',') + '/' + next.busy;
+    if (trialKey === key) return;
+    trialKey = key;
+    $('ghost-links').disabled = next.busy;
+    $('trial-courses').replaceChildren(...(next.courses || []).map((item,index) => {
+      const row = document.createElement('button');
+      row.dataset.course = item.id;
+      row.disabled = next.busy;
+      const number = document.createElement('span');
+      number.textContent = String(index+1).padStart(2,'0');
+      const best = document.createElement('strong');
+      const time = next.trialBests?.[item.id];
+      best.textContent = time || 'Start';
+      row.classList.toggle('recorded',Boolean(time));
+      row.append(number, item.name, best);
+      row.onclick = () => lobbyCommand('trial',{courseId:item.id});
+      return row;
+    }));
+  }
+
   function medals(open) {
     $('web-entry').hidden = open;
     $('medal-list').hidden = !open;
@@ -173,6 +206,8 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
   };
 
   function lobby(next) {
+    if (next.dailyDetail && $('daily-detail').textContent !== next.dailyDetail)
+      $('daily-detail').textContent = next.dailyDetail;
     const inRoom = Boolean(next.code);
     if (!inviteFilled) {
       $('room-code').value = next.invite || '';
@@ -209,7 +244,8 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
     } else {
       syncCatalog(next.courses || []);
       updateMedals(next);
-      if ($('medal-list').hidden && $('web-entry').hidden && $('web-create').hidden) creating(false);
+      updateTrials(next);
+      if ($('trial-list').hidden && $('medal-list').hidden && $('web-entry').hidden && $('web-create').hidden) creating(false);
       for (const field of ui.querySelectorAll('#web-entry button,#web-create button,#web-entry input,#web-create input'))
         field.disabled = next.busy;
       course.disabled = next.busy;
@@ -228,6 +264,7 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
       neutral(false);
       clear();
     }
+    if (menu && state?.trial && !next.code) trials(!state.daily);
     state = next;
     $('controller').hidden = menu;
     $('web-lobby').hidden = !menu;
@@ -238,8 +275,14 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
 
   function updateHud(next, modal) {
     const status = $('web-status');
+    status.classList.toggle('daily', Boolean(next.daily));
     status.hidden = true;
     if (modal || next.paused || next.picker || next.signal || next.showReplayScore) return;
+    if (next.trial) {
+      status.hidden = next.phase === 'results';
+      status.textContent = next.trialBest;
+      return;
+    }
     const total = next.scores.length;
     if (next.practice) {
       status.hidden = false;
