@@ -97,7 +97,7 @@
       </div>
     </div>
     <footer>
-      <div><strong>3DUTCH</strong> <span>Playtest · 490317c</span></div>
+      <div><strong>3DUTCH</strong> <span>Playtest · dc710b1</span></div>
       <div class="buttons">
       <button id="guide-button" aria-haspopup="dialog">How to play</button>
       <button id="fullscreen" hidden><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 7V2h5m4 0h5v5m0 4v5h-5m-4 0H2v-5"/></svg>Fullscreen</button>
@@ -106,7 +106,7 @@
     <dialog id="guide" aria-labelledby="guide-title">
       <header><h2 id="guide-title">How to play</h2><button id="close-guide">Done</button></header>
       <p>Build a route with friends and race it. Your pieces stay for the next round.</p>
-      <p>Use <strong>Build &amp; Race</strong> to make a course, finish it and send it to a friend. Try <strong>Daily Dash</strong> for a new route each day. Run through gold rings for speed. Finish it or a <strong>Time Trial</strong> and choose <strong>Challenge a friend</strong> to share your ghost.</p>
+      <p>In <strong>Build &amp; Race</strong>, place a piece, then choose <strong>Menu → Host this build</strong> to play together. Starting traps score no points. Try <strong>Daily Dash</strong> for a new route each day. Run through gold rings for speed. Finish it or a <strong>Time Trial</strong> and choose <strong>Challenge a friend</strong> to share your ghost.</p>
       <nav aria-label="Choose controls">
         <button aria-pressed="true">Keyboard</button><button aria-pressed="false">Player 2</button>
         <button aria-pressed="false">Gamepad</button><button aria-pressed="false">Phone</button>
@@ -160,7 +160,7 @@
         return [term,key];
       }));
       byId('tip').textContent = [
-        'Only the host starts an online room. In Couch play, press B for Build &amp; Race, R for Daily Dash, T for Time Trial or G to paste a ghost link.',
+        'Only the host starts an online room. In Couch play, press C to use a saved build, B for Build &amp; Race, R for Daily Dash, T for Time Trial or G to paste a ghost link.',
         'Use this layout when sharing one keyboard in Couch play. Each online player uses the first keyboard layout.',
         'Use the right stick to look around. Hold the left trigger while building to fly the camera.',
         'Open an invite and tap Join room. Only the host can start. To race a shared run, paste the link under Time Trial → Ghost links.'
@@ -173,7 +173,7 @@
     guide.onclose = () => canvas.focus();
     // Leave keyboard navigation inside the guide, including Escape to close it.
     window.addEventListener('keydown',event => { if(guide.open) event.stopImmediatePropagation(); },true);
-    const buildUrl = 'Build/490317c';
+    const buildUrl = 'Build/dc710b1';
     const prefix = buildUrl + '/3DUTCH';
     function fail(message) {
       byId('reason').textContent = message;
@@ -206,7 +206,7 @@
     // Pages serves binary files without Content-Encoding. Stream the two large
     // transfers through the browser's native gzip decoder, with the original
     // Unity files as fallback. Keep no session or invite data in these URLs.
-    const packed = {".data":{"size":5526326,"expanded":14846628},".wasm":{"size":14334247,"expanded":49540502}};
+    const packed = {".data":{"size":5528612,"expanded":14852008},".wasm":{"size":14368008,"expanded":49554087}};
     const resources = [];
     let assetProgress = 0;
     async function getGameFiles() {

@@ -77,19 +77,21 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
   }
   function creating(on) {
     $('web-create').hidden = !on;
+    if (on) $('use-build').checked = false;
     $('web-entry').hidden = on;
   }
   // Keep the native picker stable while Unity repaints the lobby.
   const course = $('course-select');
   let catalogKey = '';
-  function syncCatalog(courses) {
-    const key = JSON.stringify(courses);
+  function syncCatalog(courses,drafts) {
+    const key = JSON.stringify([courses,drafts]);
     if (catalogKey === key) return;
     catalogKey = key;
     const selected = course.value;
     course.replaceChildren(...courses.map(item => {
       const option = new Option(item.name, String(item.id));
       option.dataset.detail = item.detail;
+      option.dataset.build = drafts?.[item.id] || '';
       option.dataset.together = String(item.together);
       return option;
     }));
@@ -98,25 +100,38 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
   }
   course.onchange = () => {
     const option = course.selectedOptions[0];
+    const build = option?.dataset.build;
+    $('use-build').checked = false;
+    $('use-build-row').hidden = !build;
+    $('course-detail').hidden = Boolean(build);
+    $('use-build-row').querySelector('span').textContent = build ? 'Use my build · ' + build : '';
     const shared = option?.dataset.together === 'true';
     $('course-detail').textContent = option?.dataset.detail || 'No courses available';
     $('shared-rule').hidden = !shared;
     $('shared').disabled = !shared;
   };
-  function trials(open) {
+  let building = false;
+  function trials(open, build = false) {
+    const previous = building;
+    building = open && build;
+    $('trial-title').textContent = building ? 'Build & Race' : 'Time Trial';
+    $('trial-help').textContent = building ? 'Place traps, finish, then share your course.' : 'Solo · Race your best ghost on a fixed course.';
+    if (open && state?.phase === 'webmenu') updateTrials(state);
     $('web-entry').hidden = open;
     $('trial-list').hidden = !open;
     $('room-note').hidden = open;
     $('web-lobby').scrollTop = 0;
-    (open ? $('back-trials') : $('show-trials')).focus({preventScroll:true});
+    (open ? $('back-trials') : $(previous ? 'show-builder' : 'show-trials')).focus({preventScroll:true});
   }
   $('daily-dash').onclick = () => lobbyCommand('daily');
+  $('show-builder').onclick = () => trials(true,true);
   $('show-trials').onclick = () => trials(true);
   $('ghost-links').onclick = () => lobbyCommand('ghosts');
   $('back-trials').onclick = () => trials(false);
   let trialKey;
   function updateTrials(next) {
-    const key = catalogKey + '/' + (next.trialBests || []).join(',') + '/' + next.busy;
+    const labels = building ? next.drafts : next.trialBests;
+    const key = catalogKey + '/' + building + '/' + (labels || []).join(',') + '/' + next.busy;
     if (trialKey === key) return;
     trialKey = key;
     $('ghost-links').disabled = next.busy;
@@ -127,11 +142,11 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
       const number = document.createElement('span');
       number.textContent = String(index+1).padStart(2,'0');
       const best = document.createElement('strong');
-      const time = next.trialBests?.[item.id];
-      best.textContent = time || 'Start';
-      row.classList.toggle('recorded',Boolean(time));
+      const label = labels?.[item.id];
+      best.textContent = label || (building ? 'Build' : 'Start');
+      row.classList.toggle('recorded',Boolean(label));
       row.append(number, item.name, best);
-      row.onclick = () => lobbyCommand('trial',{courseId:item.id});
+      row.onclick = () => lobbyCommand(building ? 'buildRace' : 'trial',{courseId:item.id});
       return row;
     }));
   }
@@ -187,7 +202,7 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
   };
   $('create-room').onclick = () => {
     if (!course.selectedOptions.length) return;
-    lobbyCommand('create', {seats,courseId:Number(course.value),
+    lobbyCommand('create', {seats,courseId:Number(course.value),useBuild:$('use-build').checked,
       together:!$('shared-rule').hidden && $('shared').checked,replay:$('replays').checked});
   };
   $('leave-room').onclick = () => lobbyCommand('leave');
@@ -220,7 +235,7 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
     $('start-room').disabled = !inRoom || !next.host || !next.canStart || next.busy;
     if (inRoom) {
       $('web-entry').hidden = $('web-create').hidden = true;
-      $('room-name').textContent = next.course;
+      $('room-name').textContent = next.course + (next.startingPieces ? ' · Custom' : '');
       $('share-code').textContent = next.code;
       $('share-room').textContent = performance.now() < copiedUntil ? 'Copied!' : 'Copy invite';
       $('room-role').textContent = next.host ? 'Host' : 'Guest';
@@ -242,9 +257,17 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
         }));
       }
     } else {
-      syncCatalog(next.courses || []);
+      syncCatalog(next.courses || [],next.drafts);
       updateMedals(next);
       updateTrials(next);
+      // An explicit editor shortcut prepares the form. Only Create room goes online.
+      if (next.prefillBuild > 0) {
+        trials(false);
+        creating(true);
+        course.value = String(next.prefillBuild - 1);
+        course.onchange();
+        $('use-build').checked = !$('use-build-row').hidden;
+      }
       if ($('trial-list').hidden && $('medal-list').hidden && $('web-entry').hidden && $('web-create').hidden) creating(false);
       for (const field of ui.querySelectorAll('#web-entry button,#web-create button,#web-entry input,#web-create input'))
         field.disabled = next.busy;
@@ -253,8 +276,9 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
       $('create-room').disabled = next.busy || !course.selectedOptions.length;
     }
     $('room-note').textContent = next.status || (inRoom
-      ? next.host ? next.canStart ? 'Start when everyone is here.' : 'Share the invite with a friend.' : 'Waiting for the host to start.'
-      : $('web-create').hidden ? 'One player per phone. No app needed.' : 'Friends can join by code or invite link.');
+      ? next.startingPieces ? next.startingPieces + (next.host ? ' · Starting traps score no points.' : ' · Waiting for the host to start.')
+        : next.host ? next.canStart ? 'Start when everyone is here.' : 'Share the invite with a friend.' : 'Waiting for the host to start.'
+      : $('web-create').hidden ? 'One player per phone. No app needed.' : $('use-build').checked ? 'Custom · No medals or course records.' : 'Friends can join by code or invite link.');
     body.classList.toggle('busy',Boolean(next.busy));
   }
 
@@ -264,7 +288,7 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
       neutral(false);
       clear();
     }
-    if (menu && state?.trial && !next.code) trials(!state.daily);
+    if (menu && state?.trial && !next.code) trials(!state.daily, state.buildRace);
     state = next;
     $('controller').hidden = menu;
     $('web-lobby').hidden = !menu;
@@ -278,7 +302,7 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
     status.classList.toggle('daily', Boolean(next.daily));
     status.hidden = true;
     if (modal || next.paused || next.picker || next.signal || next.showReplayScore) return;
-    if (next.trial) {
+    if (next.trial && next.phase !== 'placement') {
       status.hidden = next.phase === 'results';
       status.textContent = next.trialBest;
       return;

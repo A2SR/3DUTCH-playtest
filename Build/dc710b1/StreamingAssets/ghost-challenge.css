@@ -37,6 +37,14 @@ h2 { font-size:clamp(20px,4vw,26px); line-height:1.08; letter-spacing:-.03em; ma
 #time { font-size:clamp(36px,7vw,52px); font-weight:850; font-variant-numeric:tabular-nums; letter-spacing:-.055em }
 #target svg { width:34%; height:auto; flex:none }
 p { font-weight:500; color:#d4e1ec; margin:13px 0 22px }
+#piece-list {display:flex;align-items:center;gap:6px;margin:7px 0}
+#piece-list span {font-size:13px;font-weight:700;color:#87f3d1;border:1px solid #64e5bf42;background:#5ddab217;
+  padding:4px 9px;border-radius:8px;white-space:nowrap}
+@media (max-height:340px) {
+  dialog:has(#piece-list:not([hidden])) #note {font-size:11px}
+  #piece-list {margin:3px 0}
+  #piece-list span {padding-block:2px}
+}
 #actions button { flex:1 }
 #note { text-align:center; color:#aec3d8; margin-top:13px; font-size:13px }
 #note:empty { display:none }
