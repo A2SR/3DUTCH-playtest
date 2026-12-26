@@ -283,6 +283,9 @@ header button svg {width:20px}
   font:inherit;font-size:16px;color:#eff7ff;background:#182d43;
   border:1px solid #badbff77;border-radius:12px;touch-action:manipulation
 }
+#use-build-row {display:flex;align-items:center;gap:9px;min-height:40px;font-size:15px;font-weight:700;color:#87f3d1}
+#use-build {width:21px;height:21px;min-height:21px;margin:0;accent-color:#87f3d1}
+#use-build-row[hidden] {display:none}
 #course-select:focus-visible {outline:2px solid var(--accent)}
 #course-detail {color:#c5d7e6;font-size:13px;margin:5px 0 12px;line-height:1.3}
 #room-role {padding:6px 12px;border-radius:20px;font-size:14px;font-weight:700;background:#193044;color:var(--accent)}

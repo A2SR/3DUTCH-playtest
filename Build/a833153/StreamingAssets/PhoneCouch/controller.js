@@ -271,7 +271,9 @@
     if (mode !== lastMode) {
       lastMode = mode;
       neutral();
-      selectedGroup = choiceKey = categoryKey = '';
+      selectedGroup = choiceKey = '';
+      // An empty group list still needs to clear tabs from the previous picker.
+      categoryKey = null;
       $('pass-dialog').hidden = true;
       $('route-controls').hidden = true;
       $('choices').scrollTop = 0;
