@@ -50,6 +50,9 @@
           </svg>
           <span>Daily Dash<small id="daily-detail">3 rings · New route daily</small></span>
         </button>
+        <button id="show-cups" aria-haspopup="dialog">
+          <span>Cups<small>Race ghosts</small></span>
+        </button>
         <button id="show-builder" aria-controls="trial-list">
           <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">
             <path d="M3 17h11v11H3zM18 17h11v11H18zM10.5 3h11v10h-11z"/>
@@ -60,7 +63,7 @@
         </div>
       </div>
       <section id="trial-list" aria-label="Solo time trials" hidden>
-        <div class="room-heading"><h1 id="trial-title">Time Trial</h1><button id="ghost-links">Ghost links</button><button id="back-trials">Back</button></div>
+        <div class="room-heading"><h1 id="trial-title">Time Trial</h1><button id="ghost-links">Challenges</button><button id="back-trials">Back</button></div>
         <p id="trial-help">Solo · Race your best ghost on a fixed course.</p>
         <div id="trial-courses"></div>
       </section>
@@ -76,6 +79,7 @@
           <select id="course-select" aria-describedby="course-detail"></select>
         </label>
         <p id="course-detail"></p>
+        <label id="use-build-row" hidden><input type="checkbox" id="use-build"><span></span></label>
         <div class="seats"><span>Players</span>
           <button data-seats="2" aria-pressed="true">2</button><button data-seats="3">3</button><button data-seats="4">4</button>
         </div>

@@ -179,9 +179,15 @@ header button svg {width:20px}
 .lobby-card button {padding:9px 15px;white-space:nowrap}
 .entry-options {margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:4px}
 #show-medals {background:#ffce5914;border-color:#ffcf7055;color:#ffdb85;min-height:38px;font-size:14px;padding:7px 12px}
-.solo-picks {display:grid;grid-template-columns:1.24fr 1fr;gap:8px;margin-top:9px}
+.solo-picks {display:grid;grid-template-columns:1.3fr .93fr 1.07fr;gap:8px;margin-top:9px}
 .solo-picks button {display:flex;align-items:center;text-align:left;gap:8px;min-width:0;padding:9px 10px;font-size:15px}
-.solo-picks svg {width:26px;flex:none}
+.solo-picks svg {display:none}
+#show-cups {background:linear-gradient(110deg,#183e5d,#162c42);color:#83e8ff;border:1px solid #53ddff60}
+.solo-picks button {padding-inline:7px;justify-content:center;text-align:center}
+@media(max-width:700px) {
+  .solo-picks {gap:4px}
+  .solo-picks button {padding-inline:3px;font-size:13px}
+}
 .solo-picks small {display:block;margin-top:3px;white-space:normal;font-size:11px;font-weight:550;color:#e2e9eb}
 #daily-dash {background:linear-gradient(110deg,#403425,#272b35);color:#ffdb84;border:1px solid #ffce5966}
 #show-builder {background:linear-gradient(110deg,#123a39,#152c39);color:#70f4d1;border:1px solid #54ebbc60}
@@ -283,6 +289,9 @@ header button svg {width:20px}
   font:inherit;font-size:16px;color:#eff7ff;background:#182d43;
   border:1px solid #badbff77;border-radius:12px;touch-action:manipulation
 }
+#use-build-row {display:flex;align-items:center;gap:9px;min-height:40px;font-size:15px;font-weight:700;color:#87f3d1}
+#use-build {width:21px;height:21px;min-height:21px;margin:0;accent-color:#87f3d1}
+#use-build-row[hidden] {display:none}
 #course-select:focus-visible {outline:2px solid var(--accent)}
 #course-detail {color:#c5d7e6;font-size:13px;margin:5px 0 12px;line-height:1.3}
 #room-role {padding:6px 12px;border-radius:20px;font-size:14px;font-weight:700;background:#193044;color:var(--accent)}
