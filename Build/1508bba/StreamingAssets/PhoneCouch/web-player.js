@@ -83,15 +83,21 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
   // Keep the native picker stable while Unity repaints the lobby.
   const course = $('course-select');
   let catalogKey = '';
-  function syncCatalog(courses,drafts) {
-    const key = JSON.stringify([courses,drafts]);
+  function draftLabel(count) {
+    if (count < 0) return 'Unavailable';
+    if (!count) return 'Empty';
+    return count === 1 ? '1 piece' : count+' pieces';
+  }
+  function syncCatalog(courses,drafts,slotCounts,activeSlots) {
+    const key = JSON.stringify([courses,drafts,slotCounts,activeSlots]);
     if (catalogKey === key) return;
     catalogKey = key;
     const selected = course.value;
     course.replaceChildren(...courses.map(item => {
       const option = new Option(item.name, String(item.id));
       option.dataset.detail = item.detail;
-      option.dataset.build = drafts?.[item.id] || '';
+      option.activeSlot = activeSlots?.[item.id] || 0;
+      option.drafts = slotCounts?.slice(item.id*3,item.id*3+3) || [];
       option.dataset.together = String(item.together);
       return option;
     }));
@@ -100,20 +106,32 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
   }
   course.onchange = () => {
     const option = course.selectedOptions[0];
-    const build = option?.dataset.build;
+    const picker = $('host-draft');
+    picker.replaceChildren();
+    option?.drafts.forEach((count,index)=>{
+      if (count <= 0) return;
+      picker.add(new Option('Draft '+'ABC'[index]+' · '+draftLabel(count),String(index+1),false,index===option.activeSlot));
+    });
+    const build = picker.options.length > 0;
     $('use-build').checked = false;
     $('use-build-row').hidden = !build;
     $('course-detail').hidden = Boolean(build);
-    $('use-build-row').querySelector('span').textContent = build ? 'Use my build · ' + build : '';
+    picker.onchange = () => { $('use-build').checked = true; };
     const shared = option?.dataset.together === 'true';
     $('course-detail').textContent = option?.dataset.detail || 'No courses available';
     $('shared-rule').hidden = !shared;
     $('shared').disabled = !shared;
   };
-  let building = false;
+  let building = false, pickingDraft = false;
+  $('drafts').onclick = () => {
+    pickingDraft = !pickingDraft;
+    updateTrials(state);
+  };
   function trials(open, build = false) {
     const previous = building;
     building = open && build;
+    pickingDraft = false;
+    $('drafts').hidden = !building;
     $('trial-title').textContent = building ? 'Build & Race' : 'Time Trial';
     $('trial-help').textContent = building ? 'Place traps, finish, then share your course.' : 'Solo · Race your best ghost on a fixed course.';
     if (open && state?.phase === 'webmenu') updateTrials(state);
@@ -126,21 +144,48 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
   $('daily-dash').onclick = () => lobbyCommand('daily');
   $('show-builder').onclick = () => trials(true,true);
   $('show-trials').onclick = () => trials(true);
+  $('show-cups').onclick = () => lobbyCommand('cups');
   $('ghost-links').onclick = () => lobbyCommand('ghosts');
   $('back-trials').onclick = () => trials(false);
   let trialKey;
   function updateTrials(next) {
     const labels = building ? next.drafts : next.trialBests;
-    const key = catalogKey + '/' + building + '/' + (labels || []).join(',') + '/' + next.busy;
+    if (building) {
+      $('drafts').setAttribute('aria-pressed',String(pickingDraft));
+      $('trial-help').textContent = pickingDraft ? 'Choose a draft to edit. The outlined one is active.' : 'Open your latest build or tap Drafts to switch.';
+    }
+    const key = JSON.stringify([next.slotCounts,next.activeSlots,pickingDraft]) + catalogKey + '/' + building + '/' + (labels || []).join(',') + '/' + next.busy;
     if (trialKey === key) return;
     trialKey = key;
-    $('ghost-links').disabled = next.busy;
+    $('show-cups').disabled = $('ghost-links').disabled = next.busy;
     $('trial-courses').replaceChildren(...(next.courses || []).map((item,index) => {
+      const current = next.activeSlots?.[item.id] || 0;
+      if (building && pickingDraft) {
+        const group = document.createElement('div');
+        group.className = 'draft-row';
+        group.dataset.course = item.id;
+        const name = document.createElement('b');
+        name.textContent = item.name;
+        group.append(name);
+        for (const [i,letter] of ['A','B','C'].entries()) {
+          const button = document.createElement('button');
+          const label = draftLabel(next.slotCounts?.[item.id*3+i]);
+          button.disabled = next.busy;
+          button.setAttribute('aria-label',item.name+' · Draft '+letter+' · '+label);
+          button.setAttribute('aria-current',String(current===i));
+          const detail = document.createElement('small');
+          detail.textContent = label;
+          button.append(letter,detail);
+          button.onclick = () => lobbyCommand('buildRace',{courseId:item.id,draftSlot:i+1});
+          group.append(button);
+        }
+        return group;
+      }
       const row = document.createElement('button');
       row.dataset.course = item.id;
       row.disabled = next.busy;
       const number = document.createElement('span');
-      number.textContent = String(index+1).padStart(2,'0');
+      number.textContent = building ? 'ABC'[current] : String(index+1).padStart(2,'0');
       const best = document.createElement('strong');
       const label = labels?.[item.id];
       best.textContent = label || (building ? 'Build' : 'Start');
@@ -202,10 +247,11 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
   };
   $('create-room').onclick = () => {
     if (!course.selectedOptions.length) return;
-    lobbyCommand('create', {seats,courseId:Number(course.value),useBuild:$('use-build').checked,
+    lobbyCommand('create', {seats,courseId:Number(course.value),useBuild:$('use-build').checked,draftSlot:Number($('host-draft').value),
       together:!$('shared-rule').hidden && $('shared').checked,replay:$('replays').checked});
   };
   $('leave-room').onclick = () => lobbyCommand('leave');
+  $('quick-practice').onclick = () => lobbyCommand('quickPractice');
   $('practice-room').onclick = () => lobbyCommand('practice');
   $('start-room').onclick = () => {
     if (state?.host && state.canStart && state.code) lobbyCommand('start',{roomCode:state.code});
@@ -257,7 +303,7 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
         }));
       }
     } else {
-      syncCatalog(next.courses || [],next.drafts);
+      syncCatalog(next.courses || [],next.drafts,next.slotCounts,next.activeSlots);
       updateMedals(next);
       updateTrials(next);
       // An explicit editor shortcut prepares the form. Only Create room goes online.
@@ -273,6 +319,7 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
         field.disabled = next.busy;
       course.disabled = next.busy;
       $('shared').disabled = next.busy || $('shared-rule').hidden;
+      $('quick-practice').disabled = next.busy;
       $('create-room').disabled = next.busy || !course.selectedOptions.length;
     }
     $('room-note').textContent = next.status || (inRoom
@@ -309,8 +356,8 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
     }
     const total = next.scores.length;
     if (next.practice) {
-      status.hidden = false;
-      status.textContent = next.connected + ' in room' + (next.scores[0] ? ' · Laps ' + next.scores[0] : '');
+      status.hidden = !next.connected && !next.scores[0];
+      status.textContent = [next.connected ? next.connected + ' in room' : '',next.scores[0] ? next.trialBest : ''].filter(Boolean).join(' · ');
       return;
     }
     if (next.phase === 'ready') {
