@@ -179,9 +179,15 @@ header button svg {width:20px}
 .lobby-card button {padding:9px 15px;white-space:nowrap}
 .entry-options {margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:4px}
 #show-medals {background:#ffce5914;border-color:#ffcf7055;color:#ffdb85;min-height:38px;font-size:14px;padding:7px 12px}
-.solo-picks {display:grid;grid-template-columns:1.24fr 1fr;gap:8px;margin-top:9px}
+.solo-picks {display:grid;grid-template-columns:1.3fr .93fr 1.07fr;gap:8px;margin-top:9px}
 .solo-picks button {display:flex;align-items:center;text-align:left;gap:8px;min-width:0;padding:9px 10px;font-size:15px}
-.solo-picks svg {width:26px;flex:none}
+.solo-picks svg {display:none}
+#show-cups {background:linear-gradient(110deg,#183e5d,#162c42);color:#83e8ff;border:1px solid #53ddff60}
+.solo-picks button {padding-inline:7px;justify-content:center;text-align:center}
+@media(max-width:700px) {
+  .solo-picks {gap:4px}
+  .solo-picks button {padding-inline:3px;font-size:13px}
+}
 .solo-picks small {display:block;margin-top:3px;white-space:normal;font-size:11px;font-weight:550;color:#e2e9eb}
 #daily-dash {background:linear-gradient(110deg,#403425,#272b35);color:#ffdb84;border:1px solid #ffce5966}
 #show-builder {background:linear-gradient(110deg,#123a39,#152c39);color:#70f4d1;border:1px solid #54ebbc60}
@@ -205,6 +211,21 @@ header button svg {width:20px}
 #show-trials {font-size:14px;min-height:40px;background:#213b4b;color:#bfefff;border-color:#7ecde659;padding:7px 12px}
 .lobby-card:has(#trial-list:not([hidden])) .racer-header {display:none}
 #trial-list .room-heading {margin:0}
+#trial-list:has(#drafts:not([hidden])) .room-heading {gap:6px}
+#trial-list:has(#drafts:not([hidden])) #trial-title {font-size:18px;white-space:nowrap}
+#trial-list:has(#drafts:not([hidden])) #back-trials {font-size:14px;padding-inline:10px}
+#trial-list #drafts {margin-left:auto;padding-inline:10px;font-size:14px}
+#trial-list #drafts[aria-pressed=true] {background:var(--accent);color:#102034}
+#trial-list #drafts:not([hidden]) + #ghost-links {margin-left:0}
+#trial-courses .draft-row {display:grid;align-items:center;grid-template-columns:1.6fr repeat(3,1fr);gap:5px;font-size:14px}
+#trial-courses .draft-row button {flex-direction:column;justify-content:center;gap:1px;padding:3px;min-width:0}
+#trial-courses .draft-row small {font-size:11px;color:#bdd3e2}
+#trial-courses .draft-row [aria-current=true] {border-color:var(--accent);color:var(--accent)}
+@media(max-width:480px) {
+  #trial-list .room-heading {flex-wrap:wrap;gap:5px}
+  #trial-list #trial-title {font-size:16px}
+  #trial-courses .draft-row {font-size:12px}
+}
 #trial-list #ghost-links {margin-left:auto;color:#80e9ff;font-size:14px;padding-inline:10px}
 #trial-list p {margin:8px 0 12px;font-size:14px;color:#bed0df}
 #trial-courses {display:grid;gap:5px}
@@ -278,12 +299,15 @@ header button svg {width:20px}
 .lobby-card .go {background:var(--accent);color:#132332;border-color:transparent;font-weight:800;flex:1}
 .course-row,.room-heading {display:flex;align-items:center;justify-content:space-between;gap:10px}
 .course-row {font-size:14px;font-weight:650}
-#course-select {
+#course-select,#host-draft {
   min-width:0;width:74%;min-height:44px;padding:8px 10px;
   font:inherit;font-size:16px;color:#eff7ff;background:#182d43;
   border:1px solid #badbff77;border-radius:12px;touch-action:manipulation
 }
 #use-build-row {display:flex;align-items:center;gap:9px;min-height:40px;font-size:15px;font-weight:700;color:#87f3d1}
+#use-build-row label {display:flex;align-items:center;gap:8px;min-height:42px;white-space:nowrap}
+#host-draft {flex:1;width:auto;min-height:40px;font-size:14px;border-color:#87f3d178}
+#host-draft:focus-visible {outline:2px solid var(--accent)}
 #use-build {width:21px;height:21px;min-height:21px;margin:0;accent-color:#87f3d1}
 #use-build-row[hidden] {display:none}
 #course-select:focus-visible {outline:2px solid var(--accent)}

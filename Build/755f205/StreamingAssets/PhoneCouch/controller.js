@@ -286,7 +286,7 @@
     body.dataset.phase = state.phase;
     body.dataset.paused = String(state.paused);
     root.style.setProperty('--player', state.color || '#d7f969');
-    $('player').textContent = state.buildRace ? 'Build & Race' : state.daily ? 'Daily Dash' : state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : state.practice ? 'Practice' : 'P' + state.player;
+    $('player').textContent = state.buildRace ? (state.draftName || 'Build & Race') : state.daily ? 'Daily Dash' : state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : state.practice ? 'Practice' : 'P' + state.player;
     $('menu-button').textContent = state.practice ? 'Back to room' : 'Menu';
     $('signal').hidden = !state.signal || state.paused || modalOpen();
     if (state.signal && $('signal-title').textContent !== state.signal) {
@@ -352,7 +352,7 @@
     sheet.hidden = !visible;
     if (!visible) return;
     const items = state.paused ? (state.menu || []).map((label,id) => ({id,label})) : (state.options || []);
-    $('choices-title').textContent = state.paused ? state.buildRace ? 'Build & Race' : state.daily ? 'Daily Dash' : state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : 'Match menu' : state.picker ? 'Choose a piece' : state.phase === 'coursevote' ? state.title : 'Choose a section';
+    $('choices-title').textContent = state.paused ? state.buildRace ? (state.draftName || 'Build & Race') : state.daily ? 'Daily Dash' : state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : 'Match menu' : state.picker ? 'Choose a piece' : state.phase === 'coursevote' ? state.title : 'Choose a section';
     $('back').hidden = state.paused || !state.picker;
     $('recent').hidden = state.paused || !state.picker || !state.recent;
     $('recent').textContent = state.recent ? 'Last · ' + state.recent : '';
