@@ -127,6 +127,8 @@ header button svg {width:20px}
 }
 .sheet-head,.confirm {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sheet h2 {margin:0;font-size:20px}
+#frame-rate {font-size:13px;font-weight:600;text-align:right;color:#9de7ff;font-variant-numeric:tabular-nums}
+.sheet-head:has(#frame-rate:not([hidden])) {flex-wrap:wrap;gap:4px 12px}
 .sheet button {min-height:44px;touch-action:pan-y}
 .sheet-head button,.confirm button:last-child {color:var(--ink);background:var(--player)}
 #categories,#options {display:grid;gap:7px;margin-top:10px}
@@ -194,6 +196,44 @@ header button svg {width:20px}
   .solo-picks button {padding-inline:3px;font-size:13px}
 }
 .solo-picks small {display:block;margin-top:3px;white-space:normal;font-size:11px;font-weight:550;color:#e2e9eb}
+#show-week {width:100%;background:transparent;color:#ffdc87;min-height:36px;padding:6px 0;font-size:13px;border:0}
+.lobby-card:has(#show-week:not([hidden])):has(#web-entry:not([hidden])) #room-note.default-note {display:none}
+.lobby-card:has(#dash-week:not([hidden])) .racer-header {display:none}
+.lobby-card #dash-week h1 {display:block;margin:0;font-size:24px}
+#week-goal {color:#ffdc87;font-size:15px;font-weight:750;margin:4px 0 9px}
+#week-routes {display:grid;gap:5px}
+#week-routes button {
+  display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:3px 6px;
+  background:#12263ae8;border:1px solid #354b60;padding:7px 12px;min-height:50px;font-size:14px
+}
+#week-routes button[aria-current] {background:#403627;border-color:#ffce59;color:#ffdb84}
+#week-routes button.sweep {border-color:#ffce5988}
+#week-routes strong {justify-self:end;font-size:14px;font-variant-numeric:tabular-nums;color:#92e8ff}
+#week-routes small {color:#d0dce9;white-space:normal;font-size:12px;font-weight:500}
+#week-routes span {justify-self:end;display:flex;gap:4px}
+#week-routes i {width:10px;height:10px;box-sizing:border-box;border:2px solid #718395;border-radius:50%}
+#week-routes i.earned {border-color:#ffcf58;box-shadow:0 0 6px #ffce5940}
+#dash-week p {font-size:13px;line-height:1.4;color:#bdcede;margin:9px 0}
+.typing #show-week {display:none}
+#dash-week .room-heading {margin:0 0 6px}
+#web-lobby:has(#dash-week:not([hidden])) {background:#081727d9}
+@media(orientation:landscape) and (min-width:560px) {
+  #web-lobby:has(#dash-week:not([hidden])) {padding-block:max(var(--floor),6px)}
+  .lobby-card:has(#dash-week:not([hidden])) {width:min(100%,760px);margin:auto;padding:0}
+  #dash-week {position:relative}
+  #week-goal {position:absolute;top:13px;left:50%;transform:translateX(-50%);margin:0;white-space:nowrap}
+  #week-routes {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #week-routes button {padding:6px 10px}
+  #dash-week p {position:absolute;bottom:0;right:0;width:calc(50% - 4px);margin:0;padding:6px 10px;box-sizing:border-box}
+  #back-week {min-height:42px}
+}
+@media(orientation:landscape) and (max-width:700px) {
+  #dash-week p {font-size:11px;padding:4px}
+  #week-routes small {font-size:11px}
+  #week-routes button {padding:4px 7px;gap:2px 4px}
+  #week-goal {font-size:12px}
+  .lobby-card #dash-week h1 {font-size:19px}
+}
 #daily-dash {background:linear-gradient(110deg,#403425,#272b35);color:#ffdb84;border:1px solid #ffce5966}
 #show-builder {background:linear-gradient(110deg,#123a39,#152c39);color:#70f4d1;border:1px solid #54ebbc60}
 .solo-picks button:active {filter:brightness(1.35)}
@@ -256,17 +296,61 @@ header button svg {width:20px}
   #show-trials,#show-medals {padding:5px 8px}
   #new-room {font-size:14px}
 }
-#medal-goal {margin:6px 0 10px;font-size:15px;font-weight:700;color:#ffdc82}
-#medal-courses {margin:0;padding:0;list-style:none;display:grid;gap:5px}
-#medal-courses li {
-  display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:9px;
-  background:#152b42df;font-size:15px;font-weight:650
+#web-lobby:has(#medal-list:not([hidden])) {background:linear-gradient(100deg,#08182a 2%,#091b32ed 44%,#13273d66)}
+#medal-list .room-heading {margin:0 0 8px}
+.lobby-card #medal-list h1 {display:block;font-size:23px}
+.medal-rewards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.medal-rewards div {
+  display:grid;justify-items:center;gap:3px;background:#12283d;border:1px solid #354c61;
+  padding:10px 2px 6px;border-radius:12px;color:#b7c8db;font-size:12px
 }
-#medal-courses li::before {content:"";width:10px;height:10px;border:2px solid #8fa7bf;border-radius:50%}
-#medal-courses li.earned::before {background:#ffd36d;border-color:#ffe9b1;box-shadow:0 0 10px #ffbc4444}
+.medal-rewards div.next {background:#13384c;border-color:#73daff;color:#a4edff}
+.medal-rewards div.earned {background:#3b3226;border-color:#c99a48;color:#ffdb80}
+.medal-rewards small {font-size:11px}
+.medal-rewards i {
+  width:34px;height:25px;position:relative;margin:5px 0 2px;background:#27c5ee;
+  border-radius:6px;box-shadow:inset 0 -4px #0586aa,inset 0 2px #80ecff
+}
+.medal-rewards div:not(.earned):not(.next) i {filter:grayscale(1);opacity:.65}
+.medal-rewards i::after {
+  content:"";position:absolute;inset:8px 3px 4px;border-radius:4px;background:
+    radial-gradient(circle at 30% 52%,white 1.5px,transparent 2px),
+    radial-gradient(circle at 70% 52%,white 1.5px,transparent 2px),#103149
+}
+.medal-rewards i::before {content:"";position:absolute;left:15px;top:0;width:4px;height:10px;background:white}
+.medal-rewards [data-goal="3"] i::before {left:11px;box-shadow:8px 0 white}
+.medal-rewards [data-goal="5"] i::before {
+  top:-8px;left:4px;width:26px;height:12px;background:#ffcc49;
+  clip-path:polygon(0 0,30% 44%,50% 0,70% 44%,100% 0,92% 100%,8% 100%)
+}
+#medal-goal {margin:8px 0;font-size:14px;font-weight:700;color:#ffdc82}
+#medal-courses {margin:0;padding:0;list-style:none;display:grid;gap:5px}
+#medal-courses li button {
+  display:flex;align-items:center;gap:9px;padding:7px 11px;border-radius:10px;
+  background:#152b42ef;font-size:15px;font-weight:650;width:100%;min-height:44px
+}
+#medal-courses button::before {content:"";width:10px;height:10px;border:2px solid #8fa7bf;border-radius:50%}
+#medal-courses .earned button::before {background:#ffd36d;border-color:#ffe9b1;box-shadow:0 0 10px #ffbc4444}
+#medal-courses button::after {content:"›";color:#83e8ff;font-size:18px}
 #medal-courses li span {margin-left:auto;font-size:13px;color:#abc0d6}
 #medal-courses li.earned span {color:#ffdc82}
-.medal-tip {font-size:13px;line-height:1.4;color:#c5d7e6;margin:11px 0 0}
+.medal-tip {font-size:13px;line-height:1.4;color:#c5d7e6;margin:9px 0 0}
+@media(orientation:landscape) and (min-width:560px) {
+  #web-lobby:has(#medal-list:not([hidden])) {background:#081729de}
+  .lobby-card:has(#medal-list:not([hidden])) {width:min(100%,800px);margin:auto;padding:0}
+  #medal-list {display:grid;grid-template-columns:1fr 1.15fr;column-gap:20px;align-content:center}
+  #medal-list .room-heading {grid-column:1/-1}
+  #medal-courses {grid-column:2;grid-row:2/5}
+  .medal-rewards {align-self:end}
+  #medal-goal {align-self:center}
+  #medal-list .medal-tip {margin:0}
+}
+@media(orientation:landscape) and (max-height:355px) {
+  #medal-list .room-heading button {min-height:38px;padding-block:4px}
+  #medal-courses li button {min-height:40px;padding:4px 7px;font-size:13px;gap:6px}
+  #medal-courses li span {font-size:11px}
+  .medal-rewards div {font-size:11px}
+}
 #medal-award {
   position:absolute;bottom:calc(var(--floor) + 6px);left:var(--edge);pointer-events:none;
   border:1px solid #e6bb6773;border-radius:14px;background:#142339ed;padding:11px 16px;color:#ffe097;
@@ -274,7 +358,6 @@ header button svg {width:20px}
 }
 .mirror #medal-award {right:var(--edge);left:auto}
 @media(max-height:350px),(max-width:610px) {
-  #medal-courses li {padding:5px 10px;font-size:14px}
   #medal-award {font-size:13px;padding:10px 12px}
   .medal-tip {margin-top:6px}
   #new-room {font-size:14px;padding-right:0}

@@ -110,7 +110,7 @@
       </div>
     </div>
     <footer>
-      <div><strong>3DUTCH</strong> <span>Playtest · 23c498c</span></div>
+      <div><strong>3DUTCH</strong> <span>Playtest · 7e2431c</span></div>
       <div class="buttons">
       <button id="guide-button" aria-haspopup="dialog">How to play</button>
       <button id="fullscreen" hidden><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 7V2h5m4 0h5v5m0 4v5h-5m-4 0H2v-5"/></svg>Fullscreen</button>
@@ -125,6 +125,11 @@
       </nav>
       <dl id="keys"></dl>
       <p id="tip"></p>
+      <details>
+        <summary>Practice and medals</summary>
+        <p>Your best practice ghost stays on this device. The dashed line compares your pace with that lap. Tap <strong>Retry</strong> or press <strong>R</strong> while practicing to start over.</p>
+        <p>On a phone, choose <strong>Medals</strong> and tap a course to prepare a room. Finish different courses with friends for helmet rewards at 1, 3 and 5 medals. Practice and custom courses do not award medals.</p>
+      </details>
       <details>
         <summary>Save or remix a course</summary>
         <p>Open <strong>Build &amp; Race → Drafts</strong> on a phone, or click the draft letter on desktop. Each course has three slots. Choose <strong>Menu → Copy to draft</strong> to try changes in a free slot.</p>
@@ -205,7 +210,7 @@
     guide.onclose = () => canvas.focus();
     // Leave keyboard navigation inside the guide, including Escape to close it.
     window.addEventListener('keydown',event => { if(guide.open) event.stopImmediatePropagation(); },true);
-    const buildUrl = 'Build/23c498c';
+    const buildUrl = 'Build/7e2431c';
     const prefix = buildUrl + '/3DUTCH';
     // Some interrupted mobile requests never reject. Keep the original request
     // alive unless the player chooses to retry. Slow connections can still finish.
@@ -256,7 +261,7 @@
     // Pages serves binary files without Content-Encoding. Stream the two large
     // transfers through the browser's native gzip decoder, with the original
     // Unity files as fallback. Keep no session or invite data in these URLs.
-    const packed = {".data":{"size":5534602,"expanded":14863740},".wasm":{"size":14386689,"expanded":49582597}};
+    const packed = {".data":{"size":5534565,"expanded":14864484},".wasm":{"size":14386848,"expanded":49584761}};
     const resources = [];
     let assetProgress = 0;
     async function getGameFiles() {

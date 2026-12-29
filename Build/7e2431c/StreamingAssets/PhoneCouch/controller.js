@@ -175,7 +175,7 @@
   function renderFeedback(race, tools, seconds) {
     const visible = !state.paused && !modalOpen();
     body.classList.toggle('blocked', tools && !camera && state.blocked);
-    $('clock').classList.toggle('urgent', seconds <= 10 && (race || state.shared && tools));
+    $('clock').classList.toggle('urgent', !state.practice && seconds <= 10 && (race || state.shared && tools));
     $('distance').hidden = !visible || !race || !state.turn;
     if (!$('distance').hidden) {
       const percent = Math.round(100 * state.progress);
@@ -286,6 +286,8 @@
     body.dataset.phase = state.phase;
     body.dataset.paused = String(state.paused);
     root.style.setProperty('--player', state.color || '#d7f969');
+    $('retry-practice').hidden = !state.practice;
+    ui.querySelector('.identity').hidden = !!state.practice;
     $('player').textContent = state.buildRace ? (state.draftName || 'Build & Race') : state.daily ? 'Daily Dash' : state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : state.practice ? 'Practice' : 'P' + state.player;
     $('menu-button').textContent = state.practice ? (state.connected ? 'Back to room' : 'Main menu') : 'Menu';
     $('signal').hidden = !state.signal || state.paused || modalOpen();
@@ -297,7 +299,7 @@
     }
     $('round').textContent = state.round > 0 ? 'Round ' + state.round : '';
     const seconds = Math.ceil(state.seconds);
-    $('clock').textContent = state.trial && race ? state.trialTime : state.phase === 'results' && state.finalRound && !state.highlight && state.primary === 'Vote now'
+    $('clock').textContent = (state.trial || state.practice) && race ? state.trialTime || '' : state.phase === 'results' && state.finalRound && !state.highlight && state.primary === 'Vote now'
       ? 'Vote in ' + Math.max(1,seconds) + 's'
       : state.phase === 'countdown' ? Math.max(1, seconds)
       : seconds > 0 && (race || ['draft','coursevote','buildreveal'].includes(state.phase) || (state.shared && state.phase === 'placement')) ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0') : '';
@@ -352,7 +354,10 @@
     sheet.hidden = !visible;
     if (!visible) return;
     const items = state.paused ? (state.menu || []).map((label,id) => ({id,label})) : (state.options || []);
-    $('choices-title').textContent = state.paused ? state.buildRace ? (state.draftName || 'Build & Race') : state.daily ? 'Daily Dash' : state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : 'Match menu' : state.picker ? 'Choose a piece' : state.phase === 'coursevote' ? state.title : 'Choose a section';
+    const reading = state.paused && state.performance;
+    $('frame-rate').hidden = !reading;
+    $('frame-rate').textContent = reading || '';
+    $('choices-title').textContent = reading ? 'Presentation' : state.paused ? state.buildRace ? (state.draftName || 'Build & Race') : state.daily ? 'Daily Dash' : state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : 'Match menu' : state.picker ? 'Choose a piece' : state.phase === 'coursevote' ? state.title : 'Choose a section';
     $('back').hidden = state.paused || !state.picker;
     $('recent').hidden = state.paused || !state.picker || !state.recent;
     $('recent').textContent = state.recent ? 'Last · ' + state.recent : '';
@@ -560,6 +565,7 @@
   $('past-runs').onclick = () => panel('route-controls');
   $('route-close').onclick = () => panel(null);
   $('next-racer').onclick = () => send({actions:actions.Pass});
+  $('retry-practice').onclick = () => { neutral(false); send({command:'retryPractice'}); };
   $('react').onclick = () => send({actions:actions.Rotate});
   for (const button of ui.querySelectorAll('[data-route]')) button.onclick = () => {
     send({command:button.dataset.route});
