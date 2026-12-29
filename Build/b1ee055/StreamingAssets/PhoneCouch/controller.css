@@ -177,6 +177,11 @@ header button svg {width:20px}
 .lobby-card h1 {font-size:clamp(21px,6.2dvh,30px);letter-spacing:-.035em;margin:1em 0 .65em}
 .lobby-card button,.lobby-card input {font-size:16px;border-radius:13px;min-height:46px}
 .lobby-card button {padding:9px 15px;white-space:nowrap}
+.entry-options #quick-practice {color:#d7f969}
+.lobby-card .entry-options button {padding-inline:7px;font-size:14px}
+@media(max-width:610px) {
+  .lobby-card .entry-options button {padding-inline:4px;font-size:13px}
+}
 .entry-options {margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:4px}
 #show-medals {background:#ffce5914;border-color:#ffcf7055;color:#ffdb85;min-height:38px;font-size:14px;padding:7px 12px}
 .solo-picks {display:grid;grid-template-columns:1.3fr .93fr 1.07fr;gap:8px;margin-top:9px}
@@ -189,6 +194,44 @@ header button svg {width:20px}
   .solo-picks button {padding-inline:3px;font-size:13px}
 }
 .solo-picks small {display:block;margin-top:3px;white-space:normal;font-size:11px;font-weight:550;color:#e2e9eb}
+#show-week {width:100%;background:transparent;color:#ffdc87;min-height:36px;padding:6px 0;font-size:13px;border:0}
+.lobby-card:has(#show-week:not([hidden])):has(#web-entry:not([hidden])) #room-note.default-note {display:none}
+.lobby-card:has(#dash-week:not([hidden])) .racer-header {display:none}
+.lobby-card #dash-week h1 {display:block;margin:0;font-size:24px}
+#week-goal {color:#ffdc87;font-size:15px;font-weight:750;margin:4px 0 9px}
+#week-routes {display:grid;gap:5px}
+#week-routes button {
+  display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;gap:3px 6px;
+  background:#12263ae8;border:1px solid #354b60;padding:7px 12px;min-height:50px;font-size:14px
+}
+#week-routes button[aria-current] {background:#403627;border-color:#ffce59;color:#ffdb84}
+#week-routes button.sweep {border-color:#ffce5988}
+#week-routes strong {justify-self:end;font-size:14px;font-variant-numeric:tabular-nums;color:#92e8ff}
+#week-routes small {color:#d0dce9;white-space:normal;font-size:12px;font-weight:500}
+#week-routes span {justify-self:end;display:flex;gap:4px}
+#week-routes i {width:10px;height:10px;box-sizing:border-box;border:2px solid #718395;border-radius:50%}
+#week-routes i.earned {border-color:#ffcf58;box-shadow:0 0 6px #ffce5940}
+#dash-week p {font-size:13px;line-height:1.4;color:#bdcede;margin:9px 0}
+.typing #show-week {display:none}
+#dash-week .room-heading {margin:0 0 6px}
+#web-lobby:has(#dash-week:not([hidden])) {background:#081727d9}
+@media(orientation:landscape) and (min-width:560px) {
+  #web-lobby:has(#dash-week:not([hidden])) {padding-block:max(var(--floor),6px)}
+  .lobby-card:has(#dash-week:not([hidden])) {width:min(100%,760px);margin:auto;padding:0}
+  #dash-week {position:relative}
+  #week-goal {position:absolute;top:13px;left:50%;transform:translateX(-50%);margin:0;white-space:nowrap}
+  #week-routes {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #week-routes button {padding:6px 10px}
+  #dash-week p {position:absolute;bottom:0;right:0;width:calc(50% - 4px);margin:0;padding:6px 10px;box-sizing:border-box}
+  #back-week {min-height:42px}
+}
+@media(orientation:landscape) and (max-width:700px) {
+  #dash-week p {font-size:11px;padding:4px}
+  #week-routes small {font-size:11px}
+  #week-routes button {padding:4px 7px;gap:2px 4px}
+  #week-goal {font-size:12px}
+  .lobby-card #dash-week h1 {font-size:19px}
+}
 #daily-dash {background:linear-gradient(110deg,#403425,#272b35);color:#ffdb84;border:1px solid #ffce5966}
 #show-builder {background:linear-gradient(110deg,#123a39,#152c39);color:#70f4d1;border:1px solid #54ebbc60}
 .solo-picks button:active {filter:brightness(1.35)}
@@ -208,9 +251,24 @@ header button svg {width:20px}
 }
 .typing .solo-picks,.typing .entry-options,.lobby-card:has(#medal-list:not([hidden])) .racer-header {display:none}
 #medal-list h1,#trial-list h1 {margin:0}
-#show-trials {font-size:14px;min-height:40px;background:#213b4b;color:#bfefff;border-color:#7ecde659;padding:7px 12px}
+#quick-practice,#show-trials {font-size:14px;min-height:40px;background:#213b4b;color:#bfefff;border-color:#7ecde659;padding:7px 12px}
 .lobby-card:has(#trial-list:not([hidden])) .racer-header {display:none}
 #trial-list .room-heading {margin:0}
+#trial-list:has(#drafts:not([hidden])) .room-heading {gap:6px}
+#trial-list:has(#drafts:not([hidden])) #trial-title {font-size:18px;white-space:nowrap}
+#trial-list:has(#drafts:not([hidden])) #back-trials {font-size:14px;padding-inline:10px}
+#trial-list #drafts {margin-left:auto;padding-inline:10px;font-size:14px}
+#trial-list #drafts[aria-pressed=true] {background:var(--accent);color:#102034}
+#trial-list #drafts:not([hidden]) + #ghost-links {margin-left:0}
+#trial-courses .draft-row {display:grid;align-items:center;grid-template-columns:1.6fr repeat(3,1fr);gap:5px;font-size:14px}
+#trial-courses .draft-row button {flex-direction:column;justify-content:center;gap:1px;padding:3px;min-width:0}
+#trial-courses .draft-row small {font-size:11px;color:#bdd3e2}
+#trial-courses .draft-row [aria-current=true] {border-color:var(--accent);color:var(--accent)}
+@media(max-width:480px) {
+  #trial-list .room-heading {flex-wrap:wrap;gap:5px}
+  #trial-list #trial-title {font-size:16px}
+  #trial-courses .draft-row {font-size:12px}
+}
 #trial-list #ghost-links {margin-left:auto;color:#80e9ff;font-size:14px;padding-inline:10px}
 #trial-list p {margin:8px 0 12px;font-size:14px;color:#bed0df}
 #trial-courses {display:grid;gap:5px}
@@ -284,12 +342,15 @@ header button svg {width:20px}
 .lobby-card .go {background:var(--accent);color:#132332;border-color:transparent;font-weight:800;flex:1}
 .course-row,.room-heading {display:flex;align-items:center;justify-content:space-between;gap:10px}
 .course-row {font-size:14px;font-weight:650}
-#course-select {
+#course-select,#host-draft {
   min-width:0;width:74%;min-height:44px;padding:8px 10px;
   font:inherit;font-size:16px;color:#eff7ff;background:#182d43;
   border:1px solid #badbff77;border-radius:12px;touch-action:manipulation
 }
 #use-build-row {display:flex;align-items:center;gap:9px;min-height:40px;font-size:15px;font-weight:700;color:#87f3d1}
+#use-build-row label {display:flex;align-items:center;gap:8px;min-height:42px;white-space:nowrap}
+#host-draft {flex:1;width:auto;min-height:40px;font-size:14px;border-color:#87f3d178}
+#host-draft:focus-visible {outline:2px solid var(--accent)}
 #use-build {width:21px;height:21px;min-height:21px;margin:0;accent-color:#87f3d1}
 #use-build-row[hidden] {display:none}
 #course-select:focus-visible {outline:2px solid var(--accent)}

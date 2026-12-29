@@ -68,6 +68,7 @@ window.installGhostChallenge = function (game, url, bridge) {
           <button id="back-cup" hidden>Starter Cup</button>
           <button id="copy">Copy link</button>
           <button id="share" class="primary">Share</button>
+          <button id="remix" hidden>Remix</button>
           <button id="accept" class="primary">Race ghost</button>
         </div>
         <div id="note" role="status"></div>
@@ -469,13 +470,13 @@ window.installGhostChallenge = function (game, url, bridge) {
     const match = $('#import').value.match(/#ghost=([a-zA-Z0-9_-]+)\s*$/);
     preview(match ? match[1] : '');
   };
-  function close(accepted = false) {
+  function close(accepted = false, remix = false) {
     if (!dialog.open) return;
     if (accepted && !remember(bridge.state)) return;
     if (!accepted && bridge.state.mode !== 'share') racingLeaders=false;
     visiting = null;
     dialog.close();
-    bridge.action = accepted ? 2 : 3;
+    bridge.action = remix ? 7 : accepted ? 2 : 3;
     if (bridge.state.mode !== 'share') {
       root.hidden = true;
       // A later refresh should not reopen a dismissed invitation.
@@ -553,6 +554,15 @@ window.installGhostChallenge = function (game, url, bridge) {
     $('#note').textContent = pieces ? (sending ? 'Includes your pieces and ghost. No player names.' : 'Your own build stays saved. No room needed.') :
       sending ? 'Only the course, time and route are shared.' :
       '';
+    const canCopy = mode === 'invite' && pieces && !starter;
+    const slot = bridge.state.remixSlot;
+    $('#remix').hidden = !(canCopy && Number.isInteger(slot) && slot >= 0 && slot < 3);
+    if (!$('#remix').hidden) {
+      $('#remix').textContent = 'Remix in '+ 'ABC'[slot];
+      $('#note').textContent = 'Remix saves an editable copy. Race ghost leaves your drafts alone.';
+    } else if (canCopy && slot === -1) {
+      $('#note').textContent = 'All drafts on this course are full. Undo every piece in one draft to free it for a remix.';
+    }
     if (links) {
       showingCup = mode === 'collection' || mode === 'rival' || mode === 'cup' || !historyState.recent.length;
       renderLibrary();
@@ -607,10 +617,13 @@ window.installGhostChallenge = function (game, url, bridge) {
     }
   };
   $('#offer').onclick = open;
+  $('#remix').onclick = () => close(false,true);
   $('#accept').onclick = () => close(bridge.state.mode === 'invite');
   $('#dismiss').onclick = () => close();
   dialog.oncancel = event => {event.preventDefault();close();};
-  for (const type of ['keydown','keyup']) dialog.addEventListener(type,e=>e.stopPropagation());
+  // Keep typing inside the dialog, but release keys already held by Unity.
+  // In particular, G opens this panel before the browser sends its keyup.
+  dialog.addEventListener('keydown',e=>e.stopPropagation());
   bridge.update = ({mode}) => {
     if (mode === 'share') resultActions(bridge.state);
     root.hidden = mode === 'hidden';

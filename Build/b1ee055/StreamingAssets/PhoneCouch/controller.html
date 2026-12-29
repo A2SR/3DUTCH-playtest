@@ -39,6 +39,7 @@
         </form>
         <div class="entry-options">
           <button class="text-link" id="new-room">Host room</button>
+          <button id="quick-practice">Practice</button>
           <button id="show-trials" aria-controls="trial-list">Time Trial</button>
           <button id="show-medals" aria-controls="medal-list">Medals 0/5</button>
         </div>
@@ -61,9 +62,16 @@
           <span>Build &amp; Race<small>Make a challenge</small></span>
         </button>
         </div>
+        <button id="show-week" aria-controls="dash-week" hidden>Last 7 days</button>
       </div>
+      <section id="dash-week" aria-label="Daily Dash history" hidden>
+        <div class="room-heading"><h1>Daily Dash</h1><button id="back-week">Back</button></div>
+        <div id="week-goal"></div>
+        <div id="week-routes"></div>
+        <p>Only today extends your streak. A new route opens at midnight UTC.</p>
+      </section>
       <section id="trial-list" aria-label="Solo time trials" hidden>
-        <div class="room-heading"><h1 id="trial-title">Time Trial</h1><button id="ghost-links">Challenges</button><button id="back-trials">Back</button></div>
+        <div class="room-heading"><h1 id="trial-title">Time Trial</h1><button id="drafts" aria-pressed="false" hidden>Drafts</button><button id="ghost-links">Challenges</button><button id="back-trials">Back</button></div>
         <p id="trial-help">Solo · Race your best ghost on a fixed course.</p>
         <div id="trial-courses"></div>
       </section>
@@ -79,7 +87,10 @@
           <select id="course-select" aria-describedby="course-detail"></select>
         </label>
         <p id="course-detail"></p>
-        <label id="use-build-row" hidden><input type="checkbox" id="use-build"><span></span></label>
+        <div id="use-build-row" hidden>
+          <label><input type="checkbox" id="use-build"><span>Use my build</span></label>
+          <select id="host-draft" aria-label="Saved build for this room"></select>
+        </div>
         <div class="seats"><span>Players</span>
           <button data-seats="2" aria-pressed="true">2</button><button data-seats="3">3</button><button data-seats="4">4</button>
         </div>
