@@ -183,7 +183,7 @@
       $('distance-fill').style.width = percent + '%';
       $('checkpoint').style.left = (100 * state.checkpoint) + '%';
       $('checkpoint').hidden = !!state.practice;
-      $('trial-marker').hidden = !state.trial || !(state.ghostProgress >= 0);
+      $('trial-marker').hidden = !(state.trial || state.practice) || !(state.ghostProgress >= 0);
       if (!$('trial-marker').hidden) $('trial-marker').style.left = (100 * state.ghostProgress) + '%';
       $('checkpoint').classList.toggle('saved',state.checkpointSaved);
     }
@@ -287,7 +287,7 @@
     body.dataset.paused = String(state.paused);
     root.style.setProperty('--player', state.color || '#d7f969');
     $('player').textContent = state.buildRace ? (state.draftName || 'Build & Race') : state.daily ? 'Daily Dash' : state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : state.practice ? 'Practice' : 'P' + state.player;
-    $('menu-button').textContent = state.practice ? 'Back to room' : 'Menu';
+    $('menu-button').textContent = state.practice ? (state.connected ? 'Back to room' : 'Main menu') : 'Menu';
     $('signal').hidden = !state.signal || state.paused || modalOpen();
     if (state.signal && $('signal-title').textContent !== state.signal) {
       $('signal-icon').textContent = state.resumeCount || '';
@@ -352,7 +352,10 @@
     sheet.hidden = !visible;
     if (!visible) return;
     const items = state.paused ? (state.menu || []).map((label,id) => ({id,label})) : (state.options || []);
-    $('choices-title').textContent = state.paused ? state.buildRace ? (state.draftName || 'Build & Race') : state.daily ? 'Daily Dash' : state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : 'Match menu' : state.picker ? 'Choose a piece' : state.phase === 'coursevote' ? state.title : 'Choose a section';
+    const reading = state.paused && state.performance;
+    $('frame-rate').hidden = !reading;
+    $('frame-rate').textContent = reading || '';
+    $('choices-title').textContent = reading ? 'Presentation' : state.paused ? state.buildRace ? (state.draftName || 'Build & Race') : state.daily ? 'Daily Dash' : state.challenge ? 'Ghost Challenge' : state.trial ? 'Time Trial' : 'Match menu' : state.picker ? 'Choose a piece' : state.phase === 'coursevote' ? state.title : 'Choose a section';
     $('back').hidden = state.paused || !state.picker;
     $('recent').hidden = state.paused || !state.picker || !state.recent;
     $('recent').textContent = state.recent ? 'Last · ' + state.recent : '';

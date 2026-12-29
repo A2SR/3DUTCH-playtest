@@ -196,6 +196,52 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
     }));
   }
 
+  let weekKey = '';
+  function week(open) {
+    $('web-entry').hidden = open;
+    $('dash-week').hidden = !open;
+    $('room-note').hidden = open;
+    $('web-lobby').scrollTop = 0;
+    (open ? $('back-week') : $('show-week')).focus({preventScroll:true});
+  }
+  $('show-week').onclick = () => week(true);
+  $('back-week').onclick = () => week(false);
+
+  function renderWeek(next) {
+    const days = next.week || [];
+    $('show-week').hidden = days.length !== 7;
+    const key = JSON.stringify(days);
+    if (key === weekKey) return;
+    weekKey = key;
+    const finishes = days.filter(d => d.time).length;
+    const rings = days.reduce((n,d) => n + d.rings,0);
+    $('show-week').textContent = 'Last 7 days   ·   ' + finishes + '/7 routes   ·   ' + rings + '/21 rings   ›';
+    $('week-goal').textContent = rings === 21 ? 'Perfect week!   ·   21 rings' :
+      finishes + '/7 routes   ·   ' + rings + '/21 rings';
+    $('week-routes').replaceChildren(...days.map((day,i) => {
+      const row = document.createElement('button');
+      row.dataset.day = day.day;
+      if (!i) row.setAttribute('aria-current','date');
+      if (day.rings === 3) row.className = 'sweep';
+      const date = document.createElement('b');
+      date.textContent = i ? day.date : 'Today';
+      const route = document.createElement('small');
+      route.textContent = day.route;
+      const time = document.createElement('strong');
+      time.textContent = day.time || 'Race ›';
+      const score = document.createElement('span');
+      score.setAttribute('aria-label',day.rings + ' of 3 rings');
+      for (let j=0;j<3;j++) {
+        const ring = document.createElement('i');
+        if (j < day.rings) ring.className = 'earned';
+        score.append(ring);
+      }
+      row.append(date,time,route,score);
+      row.onclick = () => lobbyCommand('daily',{dashDay:day.day});
+      return row;
+    }));
+  }
+
   function medals(open) {
     $('web-entry').hidden = open;
     $('medal-list').hidden = !open;
@@ -251,6 +297,7 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
       together:!$('shared-rule').hidden && $('shared').checked,replay:$('replays').checked});
   };
   $('leave-room').onclick = () => lobbyCommand('leave');
+  $('quick-practice').onclick = () => lobbyCommand('quickPractice');
   $('practice-room').onclick = () => lobbyCommand('practice');
   $('start-room').onclick = () => {
     if (state?.host && state.canStart && state.code) lobbyCommand('start',{roomCode:state.code});
@@ -266,6 +313,8 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
   };
 
   function lobby(next) {
+    if (next.code) $('dash-week').hidden = true;
+    else renderWeek(next);
     if (next.dailyDetail && $('daily-detail').textContent !== next.dailyDetail)
       $('daily-detail').textContent = next.dailyDetail;
     const inRoom = Boolean(next.code);
@@ -313,13 +362,15 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
         course.onchange();
         $('use-build').checked = !$('use-build-row').hidden;
       }
-      if ($('trial-list').hidden && $('medal-list').hidden && $('web-entry').hidden && $('web-create').hidden) creating(false);
+      if ($('dash-week').hidden && $('trial-list').hidden && $('medal-list').hidden && $('web-entry').hidden && $('web-create').hidden) creating(false);
       for (const field of ui.querySelectorAll('#web-entry button,#web-create button,#web-entry input,#web-create input'))
         field.disabled = next.busy;
       course.disabled = next.busy;
       $('shared').disabled = next.busy || $('shared-rule').hidden;
+      $('quick-practice').disabled = next.busy;
       $('create-room').disabled = next.busy || !course.selectedOptions.length;
     }
+    $('room-note').classList.toggle('default-note',!next.status && !inRoom);
     $('room-note').textContent = next.status || (inRoom
       ? next.startingPieces ? next.startingPieces + (next.host ? ' · Starting traps score no points.' : ' · Waiting for the host to start.')
         : next.host ? next.canStart ? 'Start when everyone is here.' : 'Share the invite with a friend.' : 'Waiting for the host to start.'
@@ -333,7 +384,10 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
       neutral(false);
       clear();
     }
-    if (menu && state?.trial && !next.code) trials(!state.daily, state.buildRace);
+    if (menu && state?.trial && !next.code) {
+      if (state.daily && !$('dash-week').hidden) week(true);
+      else trials(!state.daily, state.buildRace);
+    }
     state = next;
     $('controller').hidden = menu;
     $('web-lobby').hidden = !menu;
@@ -354,8 +408,8 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
     }
     const total = next.scores.length;
     if (next.practice) {
-      status.hidden = false;
-      status.textContent = next.connected + ' in room' + (next.scores[0] ? ' · Laps ' + next.scores[0] : '');
+      status.hidden = !next.connected && !next.scores[0];
+      status.textContent = [next.connected ? next.connected + ' in room' : '',next.scores[0] ? next.trialBest : ''].filter(Boolean).join(' · ');
       return;
     }
     if (next.phase === 'ready') {

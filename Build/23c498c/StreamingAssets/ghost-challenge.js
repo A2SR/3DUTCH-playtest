@@ -621,7 +621,9 @@ window.installGhostChallenge = function (game, url, bridge) {
   $('#accept').onclick = () => close(bridge.state.mode === 'invite');
   $('#dismiss').onclick = () => close();
   dialog.oncancel = event => {event.preventDefault();close();};
-  for (const type of ['keydown','keyup']) dialog.addEventListener(type,e=>e.stopPropagation());
+  // Keep typing inside the dialog, but release keys already held by Unity.
+  // In particular, G opens this panel before the browser sends its keyup.
+  dialog.addEventListener('keydown',e=>e.stopPropagation());
   bridge.update = ({mode}) => {
     if (mode === 'share') resultActions(bridge.state);
     root.hidden = mode === 'hidden';

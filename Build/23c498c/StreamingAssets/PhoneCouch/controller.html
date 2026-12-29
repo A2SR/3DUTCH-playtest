@@ -39,6 +39,7 @@
         </form>
         <div class="entry-options">
           <button class="text-link" id="new-room">Host room</button>
+          <button id="quick-practice">Practice</button>
           <button id="show-trials" aria-controls="trial-list">Time Trial</button>
           <button id="show-medals" aria-controls="medal-list">Medals 0/5</button>
         </div>
@@ -61,7 +62,14 @@
           <span>Build &amp; Race<small>Make a challenge</small></span>
         </button>
         </div>
+        <button id="show-week" aria-controls="dash-week" hidden>Last 7 days</button>
       </div>
+      <section id="dash-week" aria-label="Daily Dash history" hidden>
+        <div class="room-heading"><h1>Daily Dash</h1><button id="back-week">Back</button></div>
+        <div id="week-goal"></div>
+        <div id="week-routes"></div>
+        <p>Only today extends your streak. A new route opens at midnight UTC.</p>
+      </section>
       <section id="trial-list" aria-label="Solo time trials" hidden>
         <div class="room-heading"><h1 id="trial-title">Time Trial</h1><button id="drafts" aria-pressed="false" hidden>Drafts</button><button id="ghost-links">Challenges</button><button id="back-trials">Back</button></div>
         <p id="trial-help">Solo · Race your best ghost on a fixed course.</p>
@@ -181,7 +189,7 @@
       </div>
     </section>
     <section id="choices" class="sheet" hidden aria-label="Game choices">
-      <div class="sheet-head"><h2 id="choices-title"></h2><button id="recent" hidden></button><button id="favorite" hidden></button><button id="back">Back</button></div>
+      <div class="sheet-head"><h2 id="choices-title"></h2><span id="frame-rate" hidden></span><button id="recent" hidden></button><button id="favorite" hidden></button><button id="back">Back</button></div>
       <nav id="categories"></nav><div id="options"></div>
     </section>
     <section id="preferences" class="sheet compact" hidden aria-label="Phone controls">
