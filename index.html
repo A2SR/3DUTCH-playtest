@@ -110,7 +110,7 @@
       </div>
     </div>
     <footer>
-      <div><strong>3DUTCH</strong> <span>Playtest · b5931ce</span></div>
+      <div><strong>3DUTCH</strong> <span>Playtest · b744c2e</span></div>
       <div class="buttons">
       <button id="guide-button" aria-haspopup="dialog">How to play</button>
       <button id="fullscreen" hidden><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 7V2h5m4 0h5v5m0 4v5h-5m-4 0H2v-5"/></svg>Fullscreen</button>
@@ -128,6 +128,8 @@
       <details>
         <summary>Time Trial and stars</summary>
         <p>Tap <strong>Time Trial</strong> or choose a course under Couch play and press <strong>T</strong>. Follow the pale ghost on your first run. It waits ahead while you line up a jump.</p>
+        <p>Choose <strong>2★</strong> or <strong>3★</strong> before picking a course. On desktop use <strong>&gt;</strong> beside Time Trial or focus it and press left or right. Check your lead at 25%, the checkpoint, 75% and the finish.</p>
+        <p>Pause and choose <strong>Ghost</strong> to switch without restarting. <strong>Auto</strong> races your best after your first finish. <strong>Off</strong> hides the ghost and keeps recording your time.</p>
         <p>Finish to earn a star. Beat the clock for up to three per course. Your fastest run on this device becomes the ghost to race next. Look for the orange marker on the progress bar.</p>
         <p><strong>Two stars / three stars</strong><br>Switchback 0:25 / 0:12<br>Crosswind Causeway 0:28 / 0:14<br>Skyline Relay 0:36 / 0:19<br>Bumper Run 0:25 / 0:16<br>Course Draft 0:18 / 0:12</p>
       </details>
@@ -216,7 +218,7 @@
     guide.onclose = () => canvas.focus();
     // Leave keyboard navigation inside the guide, including Escape to close it.
     window.addEventListener('keydown',event => { if(guide.open) event.stopImmediatePropagation(); },true);
-    const buildUrl = 'Build/b5931ce';
+    const buildUrl = 'Build/b744c2e';
     const prefix = buildUrl + '/3DUTCH';
     // Some interrupted mobile requests never reject. Keep the original request
     // alive unless the player chooses to retry. Slow connections can still finish.
@@ -267,7 +269,7 @@
     // Pages serves binary files without Content-Encoding. Stream the two large
     // transfers through the browser's native gzip decoder, with the original
     // Unity files as fallback. Keep no session or invite data in these URLs.
-    const packed = {".data":{"size":5532638,"expanded":14870546},".wasm":{"size":14387231,"expanded":49588189}};
+    const packed = {".data":{"size":5533715,"expanded":14874226},".wasm":{"size":14391032,"expanded":49593945}};
     const resources = [];
     let assetProgress = 0;
     async function getGameFiles() {

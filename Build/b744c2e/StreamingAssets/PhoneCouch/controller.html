@@ -72,14 +72,28 @@
       </section>
       <section id="trial-list" aria-label="Solo time trials" hidden>
         <div class="room-heading"><h1 id="trial-title">Time Trial</h1><button id="drafts" aria-pressed="false" hidden>Drafts</button><button id="ghost-links">Challenges</button><button id="back-trials">Back</button></div>
-        <p id="trial-help">Solo · Race your best ghost on a fixed course.</p>
+        <div id="trial-tools">
+          <p id="trial-help">Race your best ghost.</p>
+          <div id="trial-ghost" role="group" aria-label="Ghost" hidden>
+            <span>Ghost</span>
+            <button data-ghost="0" aria-pressed="true">Auto</button>
+            <button data-ghost="2" aria-label="Two-star pace" aria-pressed="false">2★</button>
+            <button data-ghost="3" aria-label="Three-star pace" aria-pressed="false">3★</button>
+            <button data-ghost="4" aria-pressed="false">Off</button>
+          </div>
+        </div>
         <div id="trial-courses"></div>
       </section>
       <section id="medal-list" aria-label="Course medals" hidden>
         <div class="room-heading"><h1>Course medals</h1><button id="back-medals">Back</button></div>
+        <div class="medal-rewards" aria-label="Helmet rewards">
+          <div data-goal="1"><i aria-hidden="true"></i><b>Rookie</b><small>1 medal</small></div>
+          <div data-goal="3"><i aria-hidden="true"></i><b>Twin stripes</b><small>3 medals</small></div>
+          <div data-goal="5"><i aria-hidden="true"></i><b>Gold crown</b><small>5 medals</small></div>
+        </div>
         <p id="medal-goal"></p>
         <ul id="medal-courses"></ul>
-        <p class="medal-tip">Finish each course once. Your helmet changes at 1, 3 and 5 medals. Saved on this device.</p>
+        <p class="medal-tip">Tap a course to set up a room. Finish with friends to earn a medal on this device.</p>
       </section>
       <div id="web-create" hidden>
         <h1>Host a game</h1>
@@ -120,6 +134,7 @@
       <symbol id="smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9v1m6-1v1m-7 4q4 6 8 0"/></symbol>
     </svg>
     <header>
+      <button id="retry-practice" aria-label="Restart practice lap" hidden>↻ Retry</button>
       <div class="identity"><strong id="player"></strong><span id="round"></span></div>
       <span id="clock"></span><span id="connection" role="status"></span>
       <button id="react" aria-label="Cheer" hidden><svg><use href="#smile"/></svg></button>

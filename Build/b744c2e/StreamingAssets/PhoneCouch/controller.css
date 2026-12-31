@@ -136,6 +136,20 @@ header button svg {width:20px}
 #categories:empty {display:none}
 #options {grid-template-columns:repeat(2,minmax(0,1fr))}
 #options button {text-align:left;font-size:15px}
+#choices.trial-pause {
+  bottom:auto;top:50%;transform:translate(-50%,-50%);
+  width:min(500px,100% - 2 * var(--edge));max-height:calc(100% - 2 * var(--floor));
+  box-shadow:0 0 0 150vw #08142399
+}
+.trial-pause #options button:first-child {background:var(--player);color:var(--ink)}
+.trial-pause #options .change-ghost {
+  grid-column:1/-1;grid-row:1;display:flex;justify-content:space-between;align-items:center;
+  border-color:#8fd8f77d;background:#17384b;color:#a6ebff
+}
+.change-ghost::after {content:"Change  ›";font-size:13px}
+@media(max-height:330px) {
+  #choices.trial-pause button {min-height:40px}
+}
 #categories button {padding:4px;font-size:14px}
 #categories .selected,#options .selected {border-color:var(--player);color:var(--player);background:#234153}
 .compact {width:min(390px,100% - 2 * var(--edge));bottom:auto;top:50%;transform:translate(-50%,-50%);max-height:calc(100% - 2 * var(--floor));box-shadow:0 0 0 150vw #081423a8;z-index:8}
@@ -273,6 +287,21 @@ header button svg {width:20px}
 }
 #trial-list #ghost-links {margin-left:auto;color:#80e9ff;font-size:14px;padding-inline:10px}
 #trial-list p {margin:8px 0 12px;font-size:14px;color:#bed0df}
+#trial-tools {display:flex;align-items:center;justify-content:space-between;gap:4px;margin-block:5px}
+#trial-list #trial-tools p {margin:0}
+#trial-ghost {display:flex;align-items:center;gap:3px;font-size:13px;font-weight:700}
+#trial-ghost span {margin-right:3px;color:#bed0df}
+#trial-ghost button {min-height:34px;min-width:40px;font-size:13px;padding:4px 7px}
+#trial-ghost [aria-pressed=true] {background:var(--accent);color:#102639;border-color:transparent}
+#trial-courses button.timed strong {color:#ffda79}
+@media(max-height:340px) {
+  #trial-tools {margin-block:3px}
+  #trial-ghost button {min-height:31px}
+}
+@media(max-width:415px) {
+  #trial-ghost span {display:none}
+  #trial-ghost button {min-width:34px;padding-inline:5px}
+}
 #trial-courses {display:grid;gap:5px}
 #trial-courses button {
   display:flex;align-items:center;gap:12px;font-size:15px;font-weight:700;min-height:44px;
@@ -281,6 +310,12 @@ header button svg {width:20px}
 #trial-courses span {font-size:13px;color:#88c0d9;font-variant-numeric:tabular-nums}
 #trial-courses strong {margin-left:auto;font-size:13px;color:var(--accent);font-variant-numeric:tabular-nums}
 #trial-courses .recorded strong {color:#71e6ff}
+#trial-courses .trial-stars {min-width:3.5em;letter-spacing:1px;white-space:nowrap;font-size:15px}
+#trial-courses .recorded .trial-stars {color:#ffda79}
+@media(max-width:460px) {
+  #trial-courses button:has(.trial-stars) {gap:6px;font-size:13px;padding-inline:6px}
+  #trial-courses .trial-stars {font-size:12px}
+}
 #trial-result {display:grid;gap:2px}
 #trial-result[hidden] {display:none}
 #trial-time {color:var(--player);font-size:clamp(32px,10dvh,54px);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
@@ -296,17 +331,61 @@ header button svg {width:20px}
   #show-trials,#show-medals {padding:5px 8px}
   #new-room {font-size:14px}
 }
-#medal-goal {margin:6px 0 10px;font-size:15px;font-weight:700;color:#ffdc82}
-#medal-courses {margin:0;padding:0;list-style:none;display:grid;gap:5px}
-#medal-courses li {
-  display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:9px;
-  background:#152b42df;font-size:15px;font-weight:650
+#web-lobby:has(#medal-list:not([hidden])) {background:linear-gradient(100deg,#08182a 2%,#091b32ed 44%,#13273d66)}
+#medal-list .room-heading {margin:0 0 8px}
+.lobby-card #medal-list h1 {display:block;font-size:23px}
+.medal-rewards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.medal-rewards div {
+  display:grid;justify-items:center;gap:3px;background:#12283d;border:1px solid #354c61;
+  padding:10px 2px 6px;border-radius:12px;color:#b7c8db;font-size:12px
 }
-#medal-courses li::before {content:"";width:10px;height:10px;border:2px solid #8fa7bf;border-radius:50%}
-#medal-courses li.earned::before {background:#ffd36d;border-color:#ffe9b1;box-shadow:0 0 10px #ffbc4444}
+.medal-rewards div.next {background:#13384c;border-color:#73daff;color:#a4edff}
+.medal-rewards div.earned {background:#3b3226;border-color:#c99a48;color:#ffdb80}
+.medal-rewards small {font-size:11px}
+.medal-rewards i {
+  width:34px;height:25px;position:relative;margin:5px 0 2px;background:#27c5ee;
+  border-radius:6px;box-shadow:inset 0 -4px #0586aa,inset 0 2px #80ecff
+}
+.medal-rewards div:not(.earned):not(.next) i {filter:grayscale(1);opacity:.65}
+.medal-rewards i::after {
+  content:"";position:absolute;inset:8px 3px 4px;border-radius:4px;background:
+    radial-gradient(circle at 30% 52%,white 1.5px,transparent 2px),
+    radial-gradient(circle at 70% 52%,white 1.5px,transparent 2px),#103149
+}
+.medal-rewards i::before {content:"";position:absolute;left:15px;top:0;width:4px;height:10px;background:white}
+.medal-rewards [data-goal="3"] i::before {left:11px;box-shadow:8px 0 white}
+.medal-rewards [data-goal="5"] i::before {
+  top:-8px;left:4px;width:26px;height:12px;background:#ffcc49;
+  clip-path:polygon(0 0,30% 44%,50% 0,70% 44%,100% 0,92% 100%,8% 100%)
+}
+#medal-goal {margin:8px 0;font-size:14px;font-weight:700;color:#ffdc82}
+#medal-courses {margin:0;padding:0;list-style:none;display:grid;gap:5px}
+#medal-courses li button {
+  display:flex;align-items:center;gap:9px;padding:7px 11px;border-radius:10px;
+  background:#152b42ef;font-size:15px;font-weight:650;width:100%;min-height:44px
+}
+#medal-courses button::before {content:"";width:10px;height:10px;border:2px solid #8fa7bf;border-radius:50%}
+#medal-courses .earned button::before {background:#ffd36d;border-color:#ffe9b1;box-shadow:0 0 10px #ffbc4444}
+#medal-courses button::after {content:"›";color:#83e8ff;font-size:18px}
 #medal-courses li span {margin-left:auto;font-size:13px;color:#abc0d6}
 #medal-courses li.earned span {color:#ffdc82}
-.medal-tip {font-size:13px;line-height:1.4;color:#c5d7e6;margin:11px 0 0}
+.medal-tip {font-size:13px;line-height:1.4;color:#c5d7e6;margin:9px 0 0}
+@media(orientation:landscape) and (min-width:560px) {
+  #web-lobby:has(#medal-list:not([hidden])) {background:#081729de}
+  .lobby-card:has(#medal-list:not([hidden])) {width:min(100%,800px);margin:auto;padding:0}
+  #medal-list {display:grid;grid-template-columns:1fr 1.15fr;column-gap:20px;align-content:center}
+  #medal-list .room-heading {grid-column:1/-1}
+  #medal-courses {grid-column:2;grid-row:2/5}
+  .medal-rewards {align-self:end}
+  #medal-goal {align-self:center}
+  #medal-list .medal-tip {margin:0}
+}
+@media(orientation:landscape) and (max-height:355px) {
+  #medal-list .room-heading button {min-height:38px;padding-block:4px}
+  #medal-courses li button {min-height:40px;padding:4px 7px;font-size:13px;gap:6px}
+  #medal-courses li span {font-size:11px}
+  .medal-rewards div {font-size:11px}
+}
 #medal-award {
   position:absolute;bottom:calc(var(--floor) + 6px);left:var(--edge);pointer-events:none;
   border:1px solid #e6bb6773;border-radius:14px;background:#142339ed;padding:11px 16px;color:#ffe097;
@@ -314,7 +393,6 @@ header button svg {width:20px}
 }
 .mirror #medal-award {right:var(--edge);left:auto}
 @media(max-height:350px),(max-width:610px) {
-  #medal-courses li {padding:5px 10px;font-size:14px}
   #medal-award {font-size:13px;padding:10px 12px}
   .medal-tip {margin-top:6px}
   #new-room {font-size:14px;padding-right:0}
@@ -393,6 +471,14 @@ header button svg {width:20px}
 #room-note {font-size:14px;min-height:1.4em;line-height:1.4;color:#c5d7e6;margin:9px 0 0}
 .busy #room-note {color:var(--accent)}
 #web-status,#next-racer,#past-runs {position:absolute;background:var(--panel);border-radius:12px;min-height:40px;padding:9px 14px;font-size:14px;font-weight:700}
+/* Keep the goal to the left of the jump tip and split notices. */
+.touch-body[data-phase="race"]:has(#web-status:not([hidden])) .caption {max-width:44%}
+.touch-body[data-phase="race"] #web-status {
+  max-width:calc(28% - var(--edge) - 6px);text-wrap:balance;line-height:1.25
+}
+@media(max-width:740px) {
+  .touch-body[data-phase="race"] #web-status {padding-inline:6px;font-size:12px}
+}
 #web-status.daily {color:#ffdb84;font-variant-numeric:tabular-nums}
 #web-status {left:var(--edge);top:calc(var(--top) + 48px);min-height:0;padding:5px 12px}
 #replay-score {
