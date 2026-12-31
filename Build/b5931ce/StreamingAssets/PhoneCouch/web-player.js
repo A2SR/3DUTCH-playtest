@@ -154,7 +154,13 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
       $('drafts').setAttribute('aria-pressed',String(pickingDraft));
       $('trial-help').textContent = pickingDraft ? 'Choose a draft to edit. The outlined one is active.' : 'Open your latest build or tap Drafts to switch.';
     }
-    const key = JSON.stringify([next.slotCounts,next.activeSlots,pickingDraft]) + catalogKey + '/' + building + '/' + (labels || []).join(',') + '/' + next.busy;
+    if (!building && next.trialStars?.length) {
+      const count = next.trialStars.reduce((sum,n) => sum+n,0);
+      const total = next.trialStars.length*3;
+      $('trial-help').textContent = count+'/'+total+' stars · '+(count === total ? 'All earned! Beat your best ghost.' :
+        count ? 'Race your ghost to improve your time.' : 'Finish for one. Go faster for three.');
+    }
+    const key = JSON.stringify([next.slotCounts,next.activeSlots,pickingDraft,next.trialStars]) + catalogKey + '/' + building + '/' + (labels || []).join(',') + '/' + next.busy;
     if (trialKey === key) return;
     trialKey = key;
     $('show-cups').disabled = $('ghost-links').disabled = next.busy;
@@ -191,6 +197,15 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
       best.textContent = label || (building ? 'Build' : 'Start');
       row.classList.toggle('recorded',Boolean(label));
       row.append(number, item.name, best);
+      if (!building && next.trialStars?.length) {
+        const count = next.trialStars[item.id] || 0;
+        const stars = document.createElement('span');
+        stars.className = 'trial-stars';
+        stars.setAttribute('aria-hidden','true');
+        stars.textContent = '★'.repeat(count)+'☆'.repeat(3-count);
+        row.setAttribute('aria-label',item.name+', '+(label ? 'best '+label : 'start')+', '+count+' of 3 stars');
+        row.append(stars);
+      }
       row.onclick = () => lobbyCommand(building ? 'buildRace' : 'trial',{courseId:item.id});
       return row;
     }));
@@ -251,31 +266,59 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
   }
   $('show-medals').onclick = () => medals(true);
   $('back-medals').onclick = () => medals(false);
-  let medalKey = '';
+  let medalKey = '', fromMedals = false;
   function updateMedals(next) {
     const key = next.medals + '/' + catalogKey + '/' + (next.bests || []).join(',');
     if (key === medalKey) return;
     medalKey = key;
-    let count = 0;
+    const count = [0,1,2,3,4].filter(id => next.medals & (1 << id)).length;
     $('medal-courses').replaceChildren(...(next.courses || []).map(course => {
       const earned = Boolean(next.medals & (1 << course.id));
-      if (earned) count++;
       const row = document.createElement('li');
       row.classList.toggle('earned',earned);
-      row.textContent = course.name;
+      const button = document.createElement('button');
+      button.textContent = course.name;
       const status = document.createElement('span');
       status.textContent = next.bests?.[course.id] || (earned ? 'Earned' : 'To finish');
-      row.append(status);
+      button.append(status);
+      button.setAttribute('aria-label','Host '+course.name+', '+status.textContent);
+      button.onclick = () => setupMedalRace(course.id);
+      row.append(button);
       return row;
     }));
     $('show-medals').textContent = 'Medals ' + count + '/5';
-    $('medal-goal').textContent = count === 5 ? 'All five courses · Gold crown earned'
-      : count >= 3 ? 'Twin stripes · Gold crown at 5'
-      : count ? 'Rookie stripe · Twin stripes at 3'
-      : 'First finish unlocks the rookie stripe';
+    const target = count < 1 ? 1 : count < 3 ? 3 : 5;
+    for (const tile of ui.querySelectorAll('[data-goal]')) {
+      const goal = Number(tile.dataset.goal);
+      tile.classList.toggle('earned',count >= goal);
+      tile.classList.toggle('next',count < goal && target === goal);
+      tile.querySelector('small').textContent = count >= goal ? 'Earned' : goal === 1 ? '1 medal' : goal+' medals';
+    }
+    const missing = target - count;
+    $('medal-goal').textContent = !missing ? 'All five medals · Gold crown earned'
+      : missing+' more '+(missing === 1 ? 'course' : 'courses')+' for '+(target === 1 ? 'a rookie stripe' : target === 3 ? 'twin stripes' : 'a gold crown');
+  }
+
+  function setupMedalRace(id) {
+    if (state?.busy || state?.code || pending.command) return;
+    if (!Array.from(course.options).some(option => option.value === String(id))) return;
+    fromMedals = true;
+    medals(false);
+    creating(true);
+    course.value = String(id);
+    // A custom starting layout would disable medals. Keep it available but unchecked.
+    course.onchange();
+    $('web-lobby').scrollTop = 0;
+    course.focus({preventScroll:true});
   }
   $('new-room').onclick = () => creating(true);
-  $('join-instead').onclick = () => creating(false);
+  $('join-instead').onclick = () => {
+    creating(false);
+    if (fromMedals) {
+      fromMedals = false;
+      medals(true);
+    }
+  };
   $('join-room').onsubmit = event => {
     event.preventDefault();
     const code = $('room-code').value.trim().toUpperCase();
@@ -313,7 +356,7 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
   };
 
   function lobby(next) {
-    if (next.code) $('dash-week').hidden = true;
+    if (next.code) { fromMedals = false; $('dash-week').hidden = true; }
     else renderWeek(next);
     if (next.dailyDetail && $('daily-detail').textContent !== next.dailyDetail)
       $('daily-detail').textContent = next.dailyDetail;
@@ -353,6 +396,7 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
     } else {
       syncCatalog(next.courses || [],next.drafts,next.slotCounts,next.activeSlots);
       updateMedals(next);
+      for (const button of ui.querySelectorAll('#medal-courses button')) button.disabled = next.busy;
       updateTrials(next);
       // An explicit editor shortcut prepares the form. Only Create room goes online.
       if (next.prefillBuild > 0) {
@@ -408,8 +452,9 @@ window.createTouchPlayer = function (render, neutral, ui, body, stopPulses) {
     }
     const total = next.scores.length;
     if (next.practice) {
-      status.hidden = !next.connected && !next.scores[0];
-      status.textContent = [next.connected ? next.connected + ' in room' : '',next.scores[0] ? next.trialBest : ''].filter(Boolean).join(' · ');
+      const pace = next.trialBest === 'Practice' ? '' : next.trialBest;
+      status.hidden = !next.connected && !pace;
+      status.textContent = [next.connected ? next.connected + ' in room' : '',pace].filter(Boolean).join(' · ');
       return;
     }
     if (next.phase === 'ready') {
